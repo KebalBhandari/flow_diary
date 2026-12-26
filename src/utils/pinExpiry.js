@@ -1,10 +1,10 @@
 export const PIN_EXPIRY_OPTIONS = [
-  { days: 0, label: "Never" },
-  { days: 30, label: "Every 30 days" },
-  { days: 60, label: "Every 60 days" },
-  { days: 90, label: "Every 90 days" },
-  { days: 180, label: "Every 6 months" },
-  { days: 365, label: "Every year" },
+  { days: 0, label: "Never", tick: "Off", hint: "Keep the same PIN until you change it" },
+  { days: 30, label: "Every 30 days", tick: "30d", hint: "Best if others may see you type it" },
+  { days: 60, label: "Every 60 days", tick: "60d", hint: "A regular change without much effort" },
+  { days: 90, label: "Every 90 days", tick: "90d", hint: "A new PIN about four times a year" },
+  { days: 180, label: "Every 6 months", tick: "6mo", hint: "Twice a year, easy to keep up with" },
+  { days: 365, label: "Every year", tick: "1y", hint: "One new PIN a year" },
 ];
 
 export const pinExpiresAt = ({ pinExpiryDays, pinChangedAt }) => {

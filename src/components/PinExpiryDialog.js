@@ -1,17 +1,21 @@
-import { ChoiceDialog } from "./ChoiceDialog";
+import { StepDialog } from "./StepDialog";
 import { PIN_EXPIRY_OPTIONS } from "../utils/pinExpiry";
 
-const OPTIONS = PIN_EXPIRY_OPTIONS.map((o) => ({ value: o.days, label: o.label }));
+const OPTIONS = PIN_EXPIRY_OPTIONS.map(({ days, ...o }) => ({ value: days, ...o }));
 
-export const PinExpiryDialog = ({ visible, value, onSave, onClose }) => (
-  <ChoiceDialog
-    visible={visible}
-    title="Ask for a new PIN"
-    message="When the time is up, Flow Diary asks you to choose a new one after you unlock."
+const savedHint = (o) =>
+  o.value === 0
+    ? "Flow Diary will not remind you to change it"
+    : `${o.label}, Flow Diary asks for a new PIN after you unlock`;
+
+export const PinExpiryDialog = (props) => (
+  <StepDialog
+    {...props}
     options={OPTIONS}
-    value={value}
-    onSelect={onSave}
-    onClose={onClose}
+    title="Ask for a new PIN"
+    savedTitle="PIN expiry saved"
+    savedHint={savedHint}
+    accessibilityLabel="Ask for a new PIN"
   />
 );
 

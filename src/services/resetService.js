@@ -7,6 +7,7 @@ import { deleteAllFiles } from "./storageService";
 import { clearWidgets } from "../widgets/widgetData";
 import { queryClient } from "../config/queryClient";
 import useAuthStore from "../store/authStore";
+import useDismissed from "../store/dismissedStore";
 
 export const eraseAllData = async () => {
   await deleteAllAutoBackups();
@@ -14,6 +15,7 @@ export const eraseAllData = async () => {
   await eraseDatabase();
   await removePin();
   deleteAllFiles();
+  useDismissed.getState().clear();
   const keys = await AsyncStorage.getAllKeys();
   await AsyncStorage.multiRemove(keys.filter((k) => k !== "theme-storage"));
   await clearWidgets();

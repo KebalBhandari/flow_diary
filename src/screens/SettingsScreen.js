@@ -4,7 +4,8 @@ import useTheme from "../store/themeStore";
 import { useTwoColumns } from "../hooks/useLayout";
 import useAuthStore from "../store/authStore";
 import { Group, GroupLabel, Row, Column, Columns, StackHeader } from "../components/ui";
-import { removePin, getBiometricSupport, authenticateWithBiometrics } from "../services/securityService";
+import { getBiometricSupport, authenticateWithBiometrics } from "../services/securityService";
+import { turnOffAppLock } from "../services/lockService";
 import { getPermissionStatus, requestPermission, syncDailyReminder } from "../services/notificationService";
 import { eraseAllData } from "../services/resetService";
 import { isDatabaseEncrypted } from "../services/db";
@@ -52,6 +53,13 @@ const SettingsScreen = ({ navigation }) => {
     }
   };
 
+  const confirmTurnOff = async () => {
+    if (biometricEnabled && bio.available && (await authenticateWithBiometrics("Turn off app lock"))) {
+      return run("lock", turnOffAppLock);
+    }
+    navigation.navigate("PinSetupScreen", { mode: "off" });
+  };
+
   const toggleLock = (on) => {
     if (on) return navigation.navigate("PinSetupScreen", { mode: "create" });
     appAlert("Turn off app lock?", "Anyone holding this phone could open your diary.", [
@@ -59,10 +67,7 @@ const SettingsScreen = ({ navigation }) => {
       {
         text: "Turn off",
         style: "destructive",
-        onPress: async () => {
-          await removePin();
-          auth.setLockEnabled(false);
-        },
+        onPress: confirmTurnOff,
       },
     ]);
   };

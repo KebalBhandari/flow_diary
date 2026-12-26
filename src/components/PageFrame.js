@@ -18,6 +18,7 @@ const CAPS = {
   ExchangeRatesScreen: SETTINGS_MAX,
   CategoryManagementScreen: SETTINGS_MAX,
   HelpSupport: SETTINGS_MAX,
+  NotificationsScreen: SETTINGS_MAX,
   About: SETTINGS_MAX,
   ProfileScreen: SETTINGS_MAX,
   AccountDetailsScreen: SETTINGS_MAX,

@@ -7,12 +7,12 @@ import {
     RefreshControl,
 } from "react-native";
 import { Text } from "react-native-paper";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import useTheme from "../store/themeStore";
-import { useTabletType } from "../hooks/useLayout";
+import { useLayout, useTabletType, useTwoColumns } from "../hooks/useLayout";
 import useNotifications from "../hooks/useNotifications";
-import BackButton from "../components/BackButton";
+import { StackHeader } from "../components/ui";
+import { PAGE_EDGE } from "../components/SectionHeader";
 
 import { type } from "../config/theme";
 const NotificationsScreen = ({ navigation }) => {
@@ -22,6 +22,8 @@ const NotificationsScreen = ({ navigation }) => {
     const [refreshing, setRefreshing] = React.useState(false);
 
     const styles = useTabletType(getStyles(theme));
+    const { isTablet } = useLayout();
+    const twoColumns = useTwoColumns();
 
     const getSeverityColor = (severity) => {
         switch (severity) {
@@ -56,17 +58,65 @@ const NotificationsScreen = ({ navigation }) => {
         setTimeout(() => setRefreshing(false), 1000);
     };
 
-    return (
-        <View style={styles.container} edges={["top"]}>
-            <View style={styles.header}>
-                <BackButton navigation={navigation} />
-                <Text style={styles.headerTitle}>Notifications</Text>
-                {unreadCount > 0 && (
-                    <TouchableOpacity onPress={dismissAll} style={styles.clearButton}>
-                        <Text style={styles.clearButtonText}>Clear all</Text>
-                    </TouchableOpacity>
-                )}
+    const renderNotification = (notification) => (
+        <TouchableOpacity
+            key={notification.id}
+            style={[styles.notificationCard, twoColumns && styles.notificationHalf]}
+            onPress={() => handleNotificationPress(notification)}
+            activeOpacity={0.7}
+        >
+            <View
+                style={[
+                    styles.notificationIcon,
+                    { backgroundColor: getSeverityBg(notification.severity) },
+                ]}
+            >
+                <MaterialCommunityIcons
+                    name={notification.icon}
+                    size={isTablet ? 26 : 24}
+                    color={getSeverityColor(notification.severity)}
+                />
             </View>
+            <View style={styles.notificationContent}>
+                <Text style={styles.notificationTitle}>
+                    {notification.title}
+                </Text>
+                <Text style={styles.notificationMessage}>
+                    {notification.message}
+                </Text>
+                <Text style={styles.notificationType}>
+                    {notification.type === "budget" ? "Budget alert" : "Payment reminder"}
+                </Text>
+            </View>
+            <TouchableOpacity
+                style={styles.dismissButton}
+                onPress={() => dismissNotification(notification.id)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityRole="button"
+                accessibilityLabel={`Dismiss ${notification.title}`}
+            >
+                <MaterialCommunityIcons
+                    name="close"
+                    size={isTablet ? 22 : 18}
+                    color={theme.colors.onSurfaceVariant}
+                />
+            </TouchableOpacity>
+        </TouchableOpacity>
+    );
+
+    return (
+        <View style={styles.container}>
+            <StackHeader
+                title="Notifications"
+                onBack={() => navigation.goBack()}
+                right={
+                    unreadCount > 0 && (
+                        <TouchableOpacity onPress={dismissAll} style={styles.clearButton} accessibilityRole="button">
+                            <Text style={styles.clearButtonText}>Clear all</Text>
+                        </TouchableOpacity>
+                    )
+                }
+            />
 
             <ScrollView
                 style={styles.content}
@@ -96,51 +146,10 @@ const NotificationsScreen = ({ navigation }) => {
                         <Text style={styles.emptyText}>No notifications at the moment</Text>
                     </View>
                 ) : (
-                    <>
-                        {notifications.map((notification) => (
-                            <TouchableOpacity
-                                key={notification.id}
-                                style={styles.notificationCard}
-                                onPress={() => handleNotificationPress(notification)}
-                                activeOpacity={0.7}
-                            >
-                                <View
-                                    style={[
-                                        styles.notificationIcon,
-                                        { backgroundColor: getSeverityBg(notification.severity) },
-                                    ]}
-                                >
-                                    <MaterialCommunityIcons
-                                        name={notification.icon}
-                                        size={24}
-                                        color={getSeverityColor(notification.severity)}
-                                    />
-                                </View>
-                                <View style={styles.notificationContent}>
-                                    <Text style={styles.notificationTitle}>
-                                        {notification.title}
-                                    </Text>
-                                    <Text style={styles.notificationMessage}>
-                                        {notification.message}
-                                    </Text>
-                                    <Text style={styles.notificationType}>
-                                        {notification.type === "budget" ? "Budget alert" : "Payment reminder"}
-                                    </Text>
-                                </View>
-                                <TouchableOpacity
-                                    style={styles.dismissButton}
-                                    onPress={() => dismissNotification(notification.id)}
-                                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                                >
-                                    <MaterialCommunityIcons
-                                        name="close"
-                                        size={18}
-                                        color={theme.colors.onSurfaceVariant}
-                                    />
-                                </TouchableOpacity>
-                            </TouchableOpacity>
-                        ))}
-                    </>
+                    <View style={twoColumns && styles.grid}>
+                        {notifications.map(renderNotification)}
+                        {twoColumns && notifications.length % 2 === 1 && <View style={styles.gridSpacer} />}
+                    </View>
                 )}
             </ScrollView>
         </View>
@@ -152,21 +161,6 @@ const getStyles = (theme) =>
         container: {
             flex: 1,
             backgroundColor: theme.colors.background,
-        },
-        header: {
-            flexDirection: "row",
-            alignItems: "center",
-            paddingHorizontal: 16,
-            paddingVertical: 12,
-            borderBottomWidth: 1,
-            borderBottomColor: theme.colors.outline + "20",
-        },
-        headerTitle: {
-            flex: 1,
-            fontSize: 17,
-            fontFamily: type.uiSemiBold,
-            color: theme.colors.onSurface,
-            textAlign: "center",
         },
         clearButton: {
             paddingHorizontal: 12,
@@ -181,7 +175,8 @@ const getStyles = (theme) =>
             flex: 1,
         },
         scrollContent: {
-            padding: 16,
+            paddingHorizontal: PAGE_EDGE,
+            paddingTop: 8,
             paddingBottom: 100,
         },
         emptyState: {
@@ -209,6 +204,19 @@ const getStyles = (theme) =>
             marginBottom: 12,
             borderWidth: 1,
             borderColor: theme.colors.outline + "20",
+        },
+        grid: {
+            flexDirection: "row",
+            flexWrap: "wrap",
+            columnGap: 12,
+        },
+        notificationHalf: {
+            flexGrow: 1,
+            flexBasis: "45%",
+        },
+        gridSpacer: {
+            flexGrow: 1,
+            flexBasis: "45%",
         },
         notificationIcon: {
             width: 48,

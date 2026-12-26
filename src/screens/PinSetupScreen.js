@@ -9,6 +9,7 @@ import { PIN_LENGTH } from "../config/constants";
 import { StackHeader } from "../components/ui";
 import { PinPad } from "../components/PinPad";
 import { setPin, verifyPin, isCurrentPin, getBiometricSupport, authenticateWithBiometrics } from "../services/securityService";
+import { turnOffAppLock } from "../services/lockService";
 import { notifySecurityChange } from "../services/notificationService";
 import { appAlert } from "../components/Dialog";
 import { PinSaveDialog } from "../components/PinSaveDialog";
@@ -20,7 +21,7 @@ const PinSetupScreen = ({ navigation, route }) => {
   const { isLandscape } = useLayout();
   const pinLength = useAuthStore((st) => st.pinLength);
 
-  const [step, setStep] = useState(mode === "change" ? "current" : "new");
+  const [step, setStep] = useState(mode !== "create" || useAuthStore.getState().lockEnabled ? "current" : "new");
   const [value, setValue] = useState("");
   const [first, setFirst] = useState("");
   const [error, setError] = useState("");
@@ -28,7 +29,7 @@ const PinSetupScreen = ({ navigation, route }) => {
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const copy = {
-    current: ["Current PIN", "Enter the PIN you use now"],
+    current: ["Current PIN", mode === "off" ? "Enter it to turn off app lock" : "Enter the PIN you use now"],
     new: ["New PIN", `Choose ${PIN_LENGTH} digits`],
     confirm: ["Confirm PIN", "Enter the new PIN once more"],
   }[step];
@@ -36,7 +37,18 @@ const PinSetupScreen = ({ navigation, route }) => {
   const submit = async (v) => {
     if (step === "current") {
       setBusy(true);
-      const result = await verifyPin(v);
+      let result;
+      try {
+        result = await verifyPin(v);
+        if (result.ok && mode === "off") {
+          await turnOffAppLock();
+          return navigation.goBack();
+        }
+      } catch {
+        setBusy(false);
+        setValue("");
+        return setError("Something went wrong. Try again");
+      }
       setBusy(false);
       setValue("");
       if (result.ok) return setStep("new");
@@ -124,7 +136,7 @@ const PinSetupScreen = ({ navigation, route }) => {
 
   return (
     <View style={s.screen}>
-      <StackHeader title={mode === "change" ? "Change PIN" : "Turn on app lock"} onBack={() => navigation.goBack()} />
+      <StackHeader title={{ change: "Change PIN", off: "Turn off app lock" }[mode] || "Turn on app lock"} onBack={() => navigation.goBack()} />
       <View style={isLandscape ? s.side : null}>
         <View style={[s.head, isLandscape && s.headSide]}>
           <Text style={s.title}>{copy[0]}</Text>

@@ -22,9 +22,8 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 const CHOICES = [
   { value: "light", label: "Light", icon: "white-balance-sunny", title: "Light", hint: "Always light, whatever the phone uses" },
   { value: "dark", label: "Dark", icon: "weather-night", title: "Dark", hint: "Always dark, whatever the phone uses" },
-  { value: "system", label: "Auto", icon: "theme-light-dark", title: "Follows your phone", hint: "Light by day, dark when your phone switches" },
+  { value: "system", label: "Auto", icon: "theme-light-dark", title: "Follows your phone" },
 ];
-const NIGHT = { light: 0, dark: 1, system: 0.5 };
 
 const W = 120;
 const H = 88;
@@ -32,11 +31,11 @@ const H = 88;
 export const AppearancePicker = ({ mode, onChange, theme }) => {
   const c = theme.colors;
   const s = getStyles(theme);
-  const night = useSharedValue(NIGHT[mode] ?? 0.5);
+  const night = useSharedValue(theme.isDark ? 1 : 0);
 
   useEffect(() => {
-    night.value = withTiming(NIGHT[mode] ?? 0.5, { duration: 520, easing: EMPHASIZED });
-  }, [mode]);
+    night.value = withTiming(theme.isDark ? 1 : 0, { duration: 520, easing: EMPHASIZED });
+  }, [theme.isDark]);
 
   const sky = useAnimatedProps(() => ({
     fill: interpolateColor(night.value, [0, 0.5, 1], ["#DDE8DF", "#8E9C93", "#18211C"]),
@@ -61,6 +60,7 @@ export const AppearancePicker = ({ mode, onChange, theme }) => {
   }));
 
   const current = CHOICES.find((x) => x.value === mode) || CHOICES[2];
+  const hint = current.hint || `${theme.isDark ? "Dark" : "Light"} right now, like your phone`;
 
   return (
     <View style={s.card}>
@@ -83,9 +83,9 @@ export const AppearancePicker = ({ mode, onChange, theme }) => {
             <AnimatedPath d={`M0 66 Q30 52 60 64 T${W} 60 V${H} H0 Z`} animatedProps={hill} />
           </Svg>
         </View>
-        <Animated.View key={current.value} entering={FadeIn.duration(200)} style={s.text}>
+        <Animated.View key={hint} entering={FadeIn.duration(200)} style={s.text}>
           <Text style={s.title}>{current.title}</Text>
-          <Text style={s.hint}>{current.hint}</Text>
+          <Text style={s.hint}>{hint}</Text>
         </Animated.View>
       </View>
 

@@ -1,46 +1,13 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useCallback, useMemo } from "react";
+import useDismissed from "../store/dismissedStore";
 import { useBudgets } from "./useBudgets";
 import { usePlannedPayments } from "./usePlannedPayments";
-
-const DISMISSED_NOTIFICATIONS_KEY = "@dismissed_notifications";
 
 export const useNotifications = () => {
     const { budgets = [], isLoading: budgetsLoading } = useBudgets();
     const { plannedPayments = [], loading: paymentsLoading } = usePlannedPayments();
-    const [dismissedIds, setDismissedIds] = useState([]);
-    const [isInitialized, setIsInitialized] = useState(false);
-
-    useEffect(() => {
-        const loadDismissedIds = async () => {
-            try {
-                const stored = await AsyncStorage.getItem(DISMISSED_NOTIFICATIONS_KEY);
-                if (stored) {
-                    setDismissedIds(JSON.parse(stored));
-                }
-            } catch (error) {
-                console.error("Failed to load dismissed notifications:", error);
-            } finally {
-                setIsInitialized(true);
-            }
-        };
-        loadDismissedIds();
-    }, []);
-
-    useEffect(() => {
-        if (!isInitialized) return;
-        const saveDismissedIds = async () => {
-            try {
-                await AsyncStorage.setItem(
-                    DISMISSED_NOTIFICATIONS_KEY,
-                    JSON.stringify(dismissedIds)
-                );
-            } catch (error) {
-                console.error("Failed to save dismissed notifications:", error);
-            }
-        };
-        saveDismissedIds();
-    }, [dismissedIds, isInitialized]);
+    const dismissedIds = useDismissed((st) => st.ids);
+    const dismiss = useDismissed((st) => st.dismiss);
 
     const notifications = useMemo(() => {
         const notifs = [];
@@ -63,10 +30,11 @@ export const useNotifications = () => {
             if (limit <= 0) return;
 
             const percentage = (spent / limit) * 100;
+            const period = budget.periodEnd || budget.periodStart || "current";
 
             if (percentage >= 100) {
                 notifs.push({
-                    id: `budget-exceeded-${budget.id}`,
+                    id: `budget-exceeded-${budget.id}-${period}`,
                     type: "budget",
                     severity: "error",
                     title: `${budget.name} is over budget`,
@@ -76,9 +44,9 @@ export const useNotifications = () => {
                     params: { budget },
                     timestamp: parseDate(budget.periodEnd) || now,
                 });
-            } else if (percentage >= 80) {
+            } else if (percentage >= 75) {
                 notifs.push({
-                    id: `budget-warning-${budget.id}`,
+                    id: `budget-warning-${budget.id}-${period}`,
                     type: "budget",
                     severity: "warning",
                     title: `${budget.name} is nearly used`,
@@ -105,7 +73,7 @@ export const useNotifications = () => {
 
             if (diffDays < 0) {
                 notifs.push({
-                    id: `payment-overdue-${payment.id}`,
+                    id: `payment-overdue-${payment.id}-${dueDay.toDateString()}`,
                     type: "payment",
                     severity: "error",
                     title: `${payment.name} is overdue`,
@@ -117,7 +85,7 @@ export const useNotifications = () => {
                 });
             } else if (diffDays <= 3 && diffDays >= 0) {
                 notifs.push({
-                    id: `payment-due-soon-${payment.id}`,
+                    id: `payment-due-soon-${payment.id}-${dueDay.toDateString()}`,
                     type: "payment",
                     severity: "warning",
                     title: `${payment.name} is due soon`,
@@ -140,12 +108,12 @@ export const useNotifications = () => {
     }, [budgets, plannedPayments, dismissedIds]);
 
     const dismissNotification = useCallback((id) => {
-        setDismissedIds((prev) => [...prev, id]);
-    }, []);
+        dismiss([id]);
+    }, [dismiss]);
 
     const dismissAll = useCallback(() => {
-        setDismissedIds(notifications.map((n) => n.id));
-    }, [notifications]);
+        dismiss(notifications.map((n) => n.id));
+    }, [dismiss, notifications]);
 
     const unreadCount = notifications.length;
 

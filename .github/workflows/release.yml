@@ -1,0 +1,38 @@
+name: GitHub release
+
+# Creates the release page when a version tag such as v6.1.0 is pushed.
+# The text comes from that version's section in CHANGELOG.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          if ! grep -qF "version: \"$version\"" app.config.js; then
+            echo "::error::$TAG does not match the version in app.config.js"
+            exit 1
+          fi
+          awk -v heading="## $version" '$0 == heading {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no section for $version"
+            exit 1
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "Flow Diary $version" --notes-file notes.md
+          else
+            gh release create "$TAG" --verify-tag --title "Flow Diary $version" --notes-file notes.md
+          fi

@@ -1,0 +1,82 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env
+.env*.local
+/credentials
+/credentials.json
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+
+# ---- Secrets: never commit ----
+# Signing keys and their passwords
+*.keystore
+*.jks
+credentials/
+credentials.json
+keystore.properties
+# Firebase / Google config (contains API keys)
+google-services.json
+GoogleService-Info.plist
+# Environment and service accounts
+.env*
+!.env.example
+*service-account*.json
+*serviceAccount*.json
+# Old native copy
+/android1
+# Local build outputs and logs
+*.apk
+*.aab
+*.log
+.idea/
+.vscode/
+/report.md
+/store-listing
+/screenshots
+
+
+# Private Play Store listing notes
+/appinfo.md
+
+# Private notes for the product website
+/website data.md
+
+# Gradle output of local native modules (contains paths from the build machine)
+/modules/*/android/build/
+/modules/*/android/.cxx/

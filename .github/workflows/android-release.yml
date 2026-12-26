@@ -1,0 +1,75 @@
+name: Android release
+
+# Started by hand: Actions > Android release > Run workflow.
+# Needs four repository secrets, listed in the README.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - run: npm ci
+
+      # plugins/withAndroidLocal.js reads these two files during prebuild.
+      - name: Add the upload key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The secret for $name is missing"
+              exit 1
+            fi
+          done
+          mkdir -p credentials/android
+          echo "$KEYSTORE_BASE64" | base64 --decode > credentials/android/keystore.jks
+          node -e '
+            const e = process.env;
+            require("fs").writeFileSync("credentials.json", JSON.stringify({ android: { keystore: {
+              keystorePath: "credentials/android/keystore.jks",
+              keystorePassword: e.KEYSTORE_PASSWORD,
+              keyAlias: e.KEY_ALIAS,
+              keyPassword: e.KEY_PASSWORD,
+            } } }));
+          '
+
+      - run: npx expo prebuild --platform android --no-install
+
+      - name: Build the app bundle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon
+
+      - name: Remove the upload key
+        if: always()
+        run: rm -rf credentials credentials.json android/app/keystore.jks android/gradle.properties
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: flow-diary-android
+          path: |
+            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          retention-days: 14

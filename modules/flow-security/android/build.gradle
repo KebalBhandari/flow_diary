@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'np.com.kebalbhandari.flowsecurity'
+version = '1.0.0'
+
+android {
+  namespace "np.com.kebalbhandari.flowsecurity"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}

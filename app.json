@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Flow Diary",
+    "slug": "Flow-Diary",
+    "version": "6.1.1",
+    "orientation": "portrait",
+    "icon": "./assets/logo.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#121412",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#121412"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "versionCode": 7,
+      "allowBackup": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/logo.png",
+        "backgroundColor": "#121412"
+      }
+    },
+    "web": {
+      "favicon": "./assets/logo.png"
+    },
+    "plugins": [],
+    "extra": {
+      "eas": {
+        "projectId": "988bb277-fb9f-4b8b-aab3-5566d6a93ace"
+      }
+    }
+  }
+}

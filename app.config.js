@@ -2,7 +2,7 @@ export default {
   expo: {
     name: "Flow Diary",
     slug: "Flow-Diary",
-    version: "6.1.1",
+    version: "6.2.0",
     orientation: "portrait",
     icon: "./assets/logo.png",
     scheme: "np.com.kebalbhandari.mywallet",
@@ -15,7 +15,7 @@ export default {
     },
     android: {
       package: "np.com.kebalbhandari.mywallet",
-      versionCode: 7,
+      versionCode: 8,
       adaptiveIcon: {
         foregroundImage: "./assets/logo.png",
         backgroundColor: "#ffffffff",

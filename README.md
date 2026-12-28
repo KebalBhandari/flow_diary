@@ -10,7 +10,7 @@ All records are kept on the phone in an AES-256 encrypted database. The internet
 - **Download:** [Google Play](https://play.google.com/store/apps/details?id=np.com.kebalbhandari.mywallet)
 - **What's new:** [Changelog](CHANGELOG.md) and [releases](https://github.com/KebalBhandari/flow_diary/releases)
 - **Package:** `np.com.kebalbhandari.mywallet`
-- **Version:** 6.1.1
+- **Version:** 6.2.0
 - **Platform:** Android 7.0 and newer, phones and tablets (built with Expo / React Native; iOS builds are possible but not published)
 - **Developer:** Kebal Prasad Bhandari
 - **License:** GPL-3.0, with an exception for Google libraries

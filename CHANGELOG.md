@@ -2,7 +2,9 @@
 
 Notable changes to Flow Diary. Each version here has a matching [release](https://github.com/KebalBhandari/flow_diary/releases).
 
-## Unreleased
+## 6.2.0
+
+PDF and CSV exports in one place, importing from Bluecoins, and credit cards tracked as money you owe.
 
 ### Added
 - An Export page for every PDF and CSV file.

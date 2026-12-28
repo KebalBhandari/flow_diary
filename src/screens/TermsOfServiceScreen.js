@@ -39,7 +39,7 @@ const TERMS = {
     {
       title: "Backups and exports",
       body: [
-        "You can export CSV files and full backups and save or share them wherever you choose. Once a file leaves the app, keeping it safe is up to you. A backup without a password can be read by anyone who has the file.",
+        "You can export CSV files, PDF files and full backups and save or share them wherever you choose. Once a file leaves the app, keeping it safe is up to you. A backup without a password can be read by anyone who has the file.",
         "If you turn on automatic backups, the app makes one daily or weekly when it is opened and a backup is due, and keeps the number you choose. They are saved in a private folder inside the app, and on Android a copy can also go to a folder you pick. Copies inside the app are deleted along with the app, so keep the folder copy or an exported backup somewhere else.",
       ],
     },

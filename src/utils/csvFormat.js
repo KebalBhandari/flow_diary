@@ -15,7 +15,7 @@ export const TRANSACTION_COLUMNS = [
 export const ACCOUNT_COLUMNS = [
   { key: "name", title: "Name", needed: true, help: "Each account needs its own name", aliases: ["account", "account name"] },
   { key: "type", title: "Type", help: "checking, savings, credit, investment or cash" },
-  { key: "balance", title: "Balance", needed: true, help: "What is in it now, such as 1250.50", aliases: ["current balance"] },
+  { key: "balance", title: "Balance", needed: true, help: "What is in it now, such as 1250.50. What you owe on a credit card has a minus, such as -300", aliases: ["current balance"] },
   { key: "currency", title: "Currency", help: "A code such as USD or NPR. Your main currency if left out" },
   { key: "description", title: "Description", help: "Any text", aliases: ["note", "notes"] },
 ];
@@ -49,6 +49,7 @@ export const sampleCsv = (kind, currency = "USD", now = new Date()) => {
       { name: "Bank", type: "checking", balance: 2500, currency, description: "Everyday account" },
       { name: "Savings", type: "savings", balance: 10000, currency, description: "" },
       { name: "Wallet", type: "cash", balance: 120.5, currency, description: "" },
+      { name: "Credit card", type: "credit", balance: -300, currency, description: "" },
     ]);
   }
   const day = (back) => {

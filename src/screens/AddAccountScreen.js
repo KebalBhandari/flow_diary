@@ -25,6 +25,7 @@ import { getAccount } from "../services/dataService";
 import AppLoader from "../components/AppLoader";
 import { saveStatus } from "../components/SaveDialog";
 import { formatCurrency } from "../utils/formatters";
+import { isLiability } from "../utils/liability";
 
 import { type } from "../config/theme";
 import { appAlert } from "../components/Dialog";
@@ -43,6 +44,8 @@ const AddAccountScreen = ({ navigation, route }) => {
 
   const [currency, setCurrency] = useState(() => useAuthStore.getState().userProfile?.currency || "USD");
   const [balance, setBalance] = useState("");
+  const [savedBalance, setSavedBalance] = useState(0);
+  const [balanceEdited, setBalanceEdited] = useState(false);
   const [accountName, setAccountName] = useState("");
   const [accountType, setAccountType] = useState("checking");
   const [errors, setErrors] = useState({});
@@ -55,6 +58,12 @@ const AddAccountScreen = ({ navigation, route }) => {
 
   const user = LOCAL_USER;
   const selectedCurrency = CURRENCY_OPTIONS.find((c) => c.code === currency);
+  const isCard = isLiability({ type: accountType });
+  const canEditBalance = !isEditMode || isCard;
+  const symbol = selectedCurrency?.symbol || currency;
+  const keptBalance = String(isCard ? Math.max(0, -savedBalance) : savedBalance);
+  const shownBalance = isEditMode && !(isCard && balanceEdited) ? keptBalance : balance;
+  const signedBalance = (isCard ? -1 : 1) * (parseFloat(balance) || 0) || 0;
 
   useEffect(() => {
     const loadAccountData = async () => {
@@ -73,8 +82,7 @@ const AddAccountScreen = ({ navigation, route }) => {
         setAccountName(data.name || "");
         setAccountType(data.type || "checking");
         setCurrency(data.currency || "USD");
-        const balanceValue = data.openingBalance ?? data.currentBalance ?? 0;
-        setBalance(balanceValue.toString());
+        setSavedBalance(Number(data.currentBalance) || 0);
       }
     };
 
@@ -86,8 +94,8 @@ const AddAccountScreen = ({ navigation, route }) => {
     if (!accountName.trim()) {
       newErrors.accountName = "Please enter an account name";
     }
-    if (!isEditMode && (!balance || isNaN(parseFloat(balance)))) {
-      newErrors.balance = "Please enter a valid balance";
+    if ((!isEditMode || (isCard && balanceEdited)) && (!balance || isNaN(parseFloat(balance)))) {
+      newErrors.balance = isCard ? "Enter what you owe, or 0" : "Please enter a valid balance";
     } else if (!isEditMode && parseFloat(balance) < 0) {
       newErrors.balance = "Balance cannot be negative";
     }
@@ -97,9 +105,8 @@ const AddAccountScreen = ({ navigation, route }) => {
 
   const openingLine = () => {
     const name = accountName.trim();
-    const symbol = selectedCurrency?.symbol || currency;
     const amount = formatCurrency(parseFloat(balance) || 0, currency, symbol);
-    const money = symbol === currency ? amount : `${amount} · ${currency}`;
+    const money = `${symbol === currency ? amount : `${amount} · ${currency}`}${isCard ? " owed" : ""}`;
     return name && name.toUpperCase() !== String(currency).toUpperCase() ? `${name}\n${money}` : money;
   };
 
@@ -131,6 +138,7 @@ const AddAccountScreen = ({ navigation, route }) => {
       const updatedData = {
         name: accountName.trim(),
         type: accountType,
+        ...(isCard && balanceEdited && { currentBalance: signedBalance }),
         updatedAt: new Date().toISOString(),
       };
       updateAccount(
@@ -153,8 +161,8 @@ const AddAccountScreen = ({ navigation, route }) => {
         name: accountName.trim(),
         type: accountType,
         currency,
-        openingBalance: parseFloat(balance),
-        currentBalance: parseFloat(balance),
+        openingBalance: signedBalance,
+        currentBalance: signedBalance,
         code: currencyData.code,
         symbol: currencyData.symbol || currencyData.code,
         createdAt: new Date().toISOString(),
@@ -339,11 +347,11 @@ const AddAccountScreen = ({ navigation, route }) => {
         </View>
 
         <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Opening balance</Text>
+          <Text style={styles.inputLabel}>{isCard ? "Amount you owe now" : isEditMode ? "Current balance" : "Opening balance"}</Text>
           <View
             style={[
               styles.inputWrapper,
-              isEditMode && styles.inputDisabled,
+              !canEditBalance && styles.inputDisabled,
               errors.balance && styles.inputError,
             ]}
           >
@@ -351,9 +359,10 @@ const AddAccountScreen = ({ navigation, route }) => {
               {selectedCurrency?.symbol || "$"}
             </Text>
             <TextInput
-              value={balance}
+              value={shownBalance}
               onChangeText={(text) => {
                 setBalance(formatBalance(text));
+                setBalanceEdited(true);
                 if (errors.balance) {
                   setErrors((prev) => ({ ...prev, balance: null }));
                 }
@@ -362,18 +371,25 @@ const AddAccountScreen = ({ navigation, route }) => {
               placeholder="0.00"
               placeholderTextColor={theme.colors.onSurfaceVariant}
               style={styles.input}
-              editable={!isEditMode}
+              editable={canEditBalance}
             />
           </View>
           {errors.balance && (
             <Text style={styles.errorText}>{errors.balance}</Text>
           )}
-          {isEditMode && (
+          {!canEditBalance && (
             <Text style={styles.hintText}>
-              Opening balance cannot be changed after account creation
+              The balance changes with your transactions
             </Text>
           )}
-          {balance && !isEditMode && (
+          {isCard && (
+            <Text style={styles.hintText}>
+              {isEditMode && savedBalance > 0 && !balanceEdited
+                ? `This card is saved with ${formatCurrency(savedBalance, currency, symbol)} in your favour. If you owe that money instead, enter the amount here.`
+                : "This is money you owe, so it is taken off your total balance. Spending on the card adds to it. Record a card payment as a transfer to this account."}
+            </Text>
+          )}
+          {balance && !isEditMode && !isCard && (
             <Text style={styles.balancePreview}>
               Balance: {selectedCurrency?.symbol}
               {parseFloat(balance || 0).toLocaleString(undefined, {

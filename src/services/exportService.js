@@ -4,10 +4,12 @@ import * as Crypto from "expo-crypto";
 import CryptoJS from "crypto-js";
 import { readAllData, replaceAllData } from "./db";
 import useAuthStore from "../store/authStore";
-import { deliverText } from "./fileOut";
+import { deliverFile, deliverText } from "./fileOut";
+import { makePdf } from "./reportService";
 import { logBackupEvent } from "../store/backupHistoryStore";
 import { KDF_ITERATIONS, pbkdf2Hex } from "./nativeSecurity";
 import { ACCOUNT_COLUMNS, TRANSACTION_COLUMNS, localDay, localTime, toCsv } from "../utils/csvFormat";
+import { buildTransactionsReport } from "../utils/transactionsReport";
 
 const BACKUP_FORMAT = "flow-diary-backup";
 // 1: plain, or locked with the older, weaker key. 2: locked with the current one.
@@ -21,13 +23,14 @@ const stamp = () => localDay(new Date());
 
 export const shareCsv = (filename, csv) => deliverText(filename, csv, "text/csv", "public.comma-separated-values-text");
 
-export const exportTransactionsCsv = async () => {
+export const findTransactions = async ({ type = "all", range = null } = {}) => {
   const { transactions, categories, accounts } = await readAllData();
   const categoryName = Object.fromEntries(categories.map((c) => [c.id, c.name]));
   const accountName = Object.fromEntries(accounts.map((a) => [a.id, a.name]));
 
-  const rows = transactions
-    .filter((t) => t.active !== 0)
+  return transactions
+    .filter((t) => t.active !== 0 && (type === "all" || t.type === type))
+    .filter((t) => !range || (new Date(t.date) >= range.start && new Date(t.date) <= range.end))
     .sort((a, b) => new Date(b.date) - new Date(a.date))
     .map((t) => {
       const transfer = t.type === "transfer";
@@ -45,10 +48,19 @@ export const exportTransactionsCsv = async () => {
         toCurrency: t.toCurrency,
       };
     });
+};
 
+export const exportTransactionsCsv = async (rows) => {
   const uri = await shareCsv(`flow-diary-transactions-${stamp()}.csv`, toCsv(TRANSACTION_COLUMNS, rows));
   if (uri) logBackupEvent({ kind: "csv-transactions", rows: rows.length });
   return uri;
+};
+
+export const makeTransactionsPdf = (rows, description) =>
+  makePdf(`flow-diary-transactions-${stamp()}.pdf`, buildTransactionsReport({ rows, period: description }));
+
+export const deliverTransactionsPdf = async (file, count) => {
+  if (await deliverFile(file, "application/pdf", "com.adobe.pdf")) logBackupEvent({ kind: "pdf-transactions", rows: count });
 };
 
 export const exportAccountsCsv = async () => {

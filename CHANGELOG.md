@@ -2,6 +2,18 @@
 
 Notable changes to Flow Diary. Each version here has a matching [release](https://github.com/KebalBhandari/flow_diary/releases).
 
+## Unreleased
+
+### Added
+- An Export page for every PDF and CSV file.
+- Export transactions as a PDF or CSV, filtered by type and dates.
+- Import accounts and transactions from a Bluecoins backup (`.fydb`).
+
+### Changed
+- Credit cards are money you owe: a new card asks what you owe, and that amount is taken off the total balance.
+- What you owe on a card can be corrected by editing the account.
+- The balance trend can go below zero.
+
 ## 6.1.1
 
 The first open source release, under GPL-3.0 with an additional permission for Google libraries.

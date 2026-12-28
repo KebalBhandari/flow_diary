@@ -63,6 +63,7 @@ export const BalanceCard = ({
   totalBalance,
   currency,
   accountCount,
+  owed = 0,
   income = 0,
   expense = 0,
   monthLabel = "This month",
@@ -151,7 +152,7 @@ export const BalanceCard = ({
         )}
         {typeof accountCount === "number" && accountCount > 0 && (
           <Text style={styles.meta}>
-            {accountCount} account{accountCount !== 1 ? "s" : ""}
+            {owed > 0 ? `After ${fmt(owed)} owed` : `${accountCount} account${accountCount !== 1 ? "s" : ""}`}
           </Text>
         )}
       </View>

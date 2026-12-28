@@ -21,6 +21,7 @@ import {
   getCurrencySymbol,
   formatCurrency,
 } from "../utils/formatters";
+import { totalOwed } from "../utils/liability";
 import { useExchangeRates } from "../utils/currencyConverter";
 import { TRANSACTION_TYPES } from "../config/constants";
 import { DashboardHeader } from "../components/DashboardHeader";
@@ -296,6 +297,8 @@ const Dashboard = ({ navigation, route }) => {
     return calculateTotalBalance(accounts, baseCurrency, rates);
   }, [accounts, baseCurrency, rates]);
 
+  const owed = useMemo(() => totalOwed(accounts, baseCurrency, rates || {}), [accounts, baseCurrency, rates]);
+
   const income = useMemo(() => {
     if (!monthTransactions?.length || !rates || !baseCurrency) return 0;
     return calculateTotalByType(monthTransactions, TRANSACTION_TYPES.INCOME, baseCurrency, rates);
@@ -358,6 +361,7 @@ const Dashboard = ({ navigation, route }) => {
     <Animated.View entering={enter(0)}>
       <BalanceCard
         totalBalance={total}
+        owed={owed}
         currency={baseCurrency}
         accountCount={accounts?.length || 0}
         income={income}

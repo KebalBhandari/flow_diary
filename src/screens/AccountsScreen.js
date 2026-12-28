@@ -27,6 +27,7 @@ import {
   formatCurrency,
   getCurrencySymbol,
 } from "../utils/formatters";
+import { accountTypeName, balanceText, totalOwed } from "../utils/liability";
 import { useExchangeRates } from "../utils/currencyConverter";
 import { TRANSACTION_TYPES } from "../config/constants";
 import { DashboardHeader } from "../components/DashboardHeader";
@@ -104,6 +105,7 @@ const AccountScreen = ({ navigation, route }) => {
     () => calculateTotalBalance(accounts, baseCurrency, rates),
     [accounts, baseCurrency, rates]
   );
+  const owed = useMemo(() => totalOwed(accounts, baseCurrency, rates), [accounts, baseCurrency, rates]);
   const income = useMemo(
     () =>
       calculateTotalByType(
@@ -146,6 +148,10 @@ const AccountScreen = ({ navigation, route }) => {
   };
 
   const styles = useTabletType(getStyles(theme));
+  const mainMoney = (amount) => {
+    const symbol = getCurrencySymbol(baseCurrency);
+    return hidden ? `${symbol} ••••` : formatCurrency(amount, baseCurrency, symbol);
+  };
 
   if (accountsLoading && !refreshing && accounts.length === 0) {
     return (
@@ -186,14 +192,14 @@ const AccountScreen = ({ navigation, route }) => {
               {item.name}
             </Text>
             <Text style={styles.accountType}>
-              {item.type?.charAt(0).toUpperCase() + item.type?.slice(1)}
+              {accountTypeName(item.type)}
             </Text>
           </View>
         </View>
 
         <View style={styles.accountRight}>
           <Text style={styles.accountAmount}>
-            {hidden ? `${item.symbol || item.currency} ••••` : formatCurrency(item.currentBalance, item.currency, item.symbol)}
+            {hidden ? `${item.symbol || item.currency} ••••` : balanceText(item)}
           </Text>
           <View
             style={[
@@ -241,8 +247,20 @@ const AccountScreen = ({ navigation, route }) => {
           <Text style={styles.balanceLabel}>Total balance</Text>
         </View>
         <Text style={styles.balanceAmount}>
-          {hidden ? `${getCurrencySymbol(baseCurrency)} ••••` : formatCurrency(total, baseCurrency, getCurrencySymbol(baseCurrency))}
+          {mainMoney(total)}
         </Text>
+        {owed > 0 && (
+          <View style={styles.splitRow}>
+            <View style={styles.splitItem}>
+              <Text style={styles.balanceLabel}>You have</Text>
+              <Text style={styles.splitAmount}>{mainMoney(total + owed)}</Text>
+            </View>
+            <View style={styles.splitItem}>
+              <Text style={styles.balanceLabel}>You owe on cards</Text>
+              <Text style={[styles.splitAmount, { color: theme.colors.error }]}>{mainMoney(owed)}</Text>
+            </View>
+          </View>
+        )}
         <View style={styles.balanceFooter}>
           <View style={styles.accountCountBadge}>
             <MaterialCommunityIcons
@@ -401,6 +419,20 @@ const getStyles = (theme) =>
       fontFamily: type.uiMedium,
       color: theme.colors.onSurface,
       marginBottom: 12,
+    },
+    splitRow: {
+      flexDirection: "row",
+      gap: 16,
+      marginBottom: 16,
+    },
+    splitItem: {
+      flex: 1,
+    },
+    splitAmount: {
+      fontSize: 16,
+      fontFamily: type.uiMedium,
+      color: theme.colors.onSurface,
+      marginTop: 4,
     },
     balanceFooter: {
       flexDirection: "row",

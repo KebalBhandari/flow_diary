@@ -30,6 +30,8 @@ const TITLES = {
   "csv-accounts": "Accounts exported",
   "csv-import-transactions": "Transactions imported",
   "csv-import-accounts": "Accounts imported",
+  "pdf-transactions": "Transactions saved as PDF",
+  "bluecoins-import-transactions": "Bluecoins backup imported",
 };
 const count = (n = 0, one) => `${n.toLocaleString()} ${n === 1 ? one : `${one}s`}`;
 

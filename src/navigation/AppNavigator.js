@@ -7,6 +7,7 @@ import SettingsScreen from "../screens/SettingsScreen";
 import MoreScreen from "../screens/MoreScreen";
 import ExchangeRatesScreen from "../screens/ExchangeRatesScreen";
 import ExportBackupScreen from "../screens/ExportBackupScreen";
+import ExportScreen from "../screens/ExportScreen";
 import ImportScreen from "../screens/ImportScreen";
 import ActivityScreen from "../screens/ActivityScreen";
 import AnalyticsScreen from "../screens/AnalyticsScreen";
@@ -215,6 +216,7 @@ const AppStack = () => {
       <Stack.Screen name="ExportBackupScreen" component={ExportBackupScreen} options={{ headerShown: false }} />
       <Stack.Screen name="AnalyticsScreen" component={AnalyticsScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ActivityScreen" component={ActivityScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ExportScreen" component={ExportScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ImportScreen" component={ImportScreen} options={{ headerShown: false }} />
       <Stack.Screen name="AutoBackup" component={AutoBackupScreen} options={{ headerShown: false }} />
       <Stack.Screen name="BackupList" component={BackupListScreen} options={{ headerShown: false }} />

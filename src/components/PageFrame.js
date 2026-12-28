@@ -11,6 +11,7 @@ const CAPS = {
   More: SETTINGS_MAX,
   SettingsScreen: SETTINGS_MAX,
   ExportBackupScreen: SETTINGS_MAX,
+  ExportScreen: SETTINGS_MAX,
   ImportScreen: SETTINGS_MAX,
   AutoBackup: SETTINGS_MAX,
   StorageScreen: SETTINGS_MAX,

@@ -13,9 +13,10 @@ import { appAlert } from "../components/Dialog";
 import { saveStatus } from "../components/SaveDialog";
 import { ChoiceDialog } from "../components/ChoiceDialog";
 import { queryClient } from "../config/queryClient";
-import { applyImport, pickCsvFile, previewImport, shareSample } from "../services/importService";
+import { applyImport, pickImportFile, previewImport, shareSample } from "../services/importService";
 import { ACCOUNT_COLUMNS, TRANSACTION_COLUMNS } from "../utils/csvFormat";
 import { formatCurrency } from "../utils/formatters";
+import { balanceText } from "../utils/liability";
 
 const KINDS = [
   { value: "transactions", label: "Transactions" },
@@ -57,7 +58,7 @@ const ImportScreen = ({ navigation }) => {
 
   const choose = () =>
     run("pick", async () => {
-      const picked = await pickCsvFile();
+      const picked = await pickImportFile();
       if (!picked) return;
       setOptions({});
       setFile(picked);
@@ -87,7 +88,7 @@ const ImportScreen = ({ navigation }) => {
     saveStatus.begin({ title: "Importing" });
     try {
       const ring = new Promise((resolve) => setTimeout(resolve, RING_MS));
-      await applyImport(plan);
+      await applyImport(plan, file.source);
       await ring;
     } catch (error) {
       setBusy(null);
@@ -114,12 +115,12 @@ const ImportScreen = ({ navigation }) => {
           <Columns>
             <Column>
               <GroupLabel style={{ marginTop: 8 }}>Your file</GroupLabel>
-              <Group footer="You see what will be added before anything is saved. Files exported from Flow Diary can be imported as they are.">
+              <Group footer="You see what will be added before anything is saved. Files exported from Flow Diary can be imported as they are. For Bluecoins, make a local backup there and choose its .fydb file.">
                 <Row
                   icon="file-import-outline"
                   tone="moss"
-                  label="Choose a CSV file"
-                  detail="Accounts or transactions, we can tell which"
+                  label="Choose a file"
+                  detail="CSV, or a Bluecoins backup (.fydb)"
                   value={busy === "pick" ? "Reading" : null}
                   onPress={choose}
                   disabled={!!busy}
@@ -157,6 +158,7 @@ const ImportScreen = ({ navigation }) => {
   }
 
   const isAccounts = plan.kind === "accounts";
+  const fromBluecoins = file.source === "bluecoins";
   const total = plan.transactions.length + plan.accounts.length + changed;
   const match = plan.matches.find((m) => m.key === asking);
   const placeOf = (m) => (m.choice === "new" ? "New account" : m.choices.find((a) => a.id === m.choice)?.name || "Choose");
@@ -170,7 +172,7 @@ const ImportScreen = ({ navigation }) => {
           <Columns>
             <Column>
               <GroupLabel style={{ marginTop: 8 }}>{file.name || "Your file"}</GroupLabel>
-              <Group>
+              <Group footer={fromBluecoins ? "Deleted transactions, reminders, budgets, labels and photos in the backup are not imported." : undefined}>
                 {!isAccounts && <Row icon="swap-vertical" tone="moss" label="New transactions" value={plan.transactions.length.toLocaleString()} />}
                 {(isAccounts || plan.accounts.length > 0) && (
                   <Row icon="wallet-plus-outline" tone="moss" label="New accounts" detail={names(plan.accounts)} value={String(plan.accounts.length)} />
@@ -273,9 +275,9 @@ const ImportScreen = ({ navigation }) => {
               {plan.problems.length > 0 && (
                 <>
                   <GroupLabel style={firstLabel}>{`${count(plan.problems.length, "row")} left out`}</GroupLabel>
-                  <Group footer="Fix these in the file and import it again. What is already here will not be added twice.">
+                  <Group footer={`Fix these in ${fromBluecoins ? "Bluecoins, make a new backup" : "the file"} and import it again. What is already here will not be added twice.`}>
                     {plan.problems.slice(0, 20).map((p) => (
-                      <Row key={p.line} label={p.message} value={`Line ${p.line}`} />
+                      <Row key={p.line} label={p.message} value={p.where ?? `Line ${p.line}`} />
                     ))}
                     {plan.problems.length > 20 && <Row label={`And ${(plan.problems.length - 20).toLocaleString()} more`} />}
                   </Group>
@@ -300,7 +302,7 @@ const ImportScreen = ({ navigation }) => {
         title={`Where does "${match?.name || ""}" go?`}
         message="Merging puts what is in the file into the account you pick. Your account keeps its name."
         options={[
-          ...(match?.choices || []).map((a) => ({ value: a.id, label: a.name, detail: money(a.currentBalance, a), icon: "call-merge" })),
+          ...(match?.choices || []).map((a) => ({ value: a.id, label: a.name, detail: hidden ? "••••" : balanceText(a), icon: "call-merge" })),
           { value: "new", label: "Add as a new account", icon: "wallet-plus-outline" },
         ]}
         value={match?.choice}

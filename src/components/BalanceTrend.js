@@ -49,7 +49,7 @@ export const BalanceTrend = ({ data = [], currency = "USD", onViewMore }) => {
     const current = values[values.length - 1];
     const start = values[0];
     const change = current - start;
-    const percent = start !== 0 ? (change / start) * 100 : 0;
+    const percent = start !== 0 ? (change / Math.abs(start)) * 100 : 0;
 
     return {
       current,

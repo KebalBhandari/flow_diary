@@ -50,7 +50,7 @@ const MoreScreen = ({ navigation }) => {
     {
       label: "Your data",
       items: [
-        { icon: "tray-arrow-down", tone: "moss", label: "Export and backup", detail: "CSV import and export, full backup, restore", to: "ExportBackupScreen" },
+        { icon: "tray-arrow-down", tone: "moss", label: "Export and backup", detail: "PDF and CSV files, import, full backup", to: "ExportBackupScreen" },
         { icon: "widgets-outline", tone: "moss", label: "Widgets", detail: "Balance and quick add on your home screen", to: "WidgetSettings" },
         { icon: "harddisk", tone: "moss", label: "Storage", detail: storageLabel, to: "StorageScreen" },
       ],

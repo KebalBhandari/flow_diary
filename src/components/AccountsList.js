@@ -1,7 +1,7 @@
 import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { Text, Icon } from "react-native-paper";
 import { AccountArt } from "./CardArt";
-import { formatCurrency } from "../utils/formatters";
+import { accountTypeName, balanceText } from "../utils/liability";
 import { type } from "../config/theme";
 import { SectionHeader, PAGE_EDGE } from "./SectionHeader";
 import { Pebble, Button } from "./ui";
@@ -18,8 +18,6 @@ const ACCOUNT_ICONS = {
   investment: "chart-line",
   cash: "cash",
 };
-
-const capitalize = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 
 export const AccountsList = ({ accounts, title = "Accounts", meta, onViewAll, onAddAccount, onAccountPress, theme }) => {
   const styles = getStyles(theme);
@@ -56,14 +54,14 @@ export const AccountsList = ({ accounts, title = "Accounts", meta, onViewAll, on
             {item.name}
           </Text>
           <Text style={styles.accountType} numberOfLines={1}>
-            {capitalize(item.type)} · {item.currency}
+            {accountTypeName(item.type)} · {item.currency}
           </Text>
           <Text
             style={[styles.accountAmount, negative && { color: theme.colors.error }]}
             numberOfLines={1}
             adjustsFontSizeToFit
           >
-            {hidden ? `${item.symbol || item.currency} ••••` : formatCurrency(item.currentBalance, item.currency, item.symbol)}
+            {hidden ? `${item.symbol || item.currency} ••••` : balanceText(item)}
           </Text>
         </TouchableOpacity>
       </View>

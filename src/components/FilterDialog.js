@@ -10,7 +10,7 @@ import { ALL_TIME, PERIODS, periodRange } from "../utils/dateRange";
 
 const dayText = (d) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
-export const FilterDialog = ({ visible, title = "Filter", typeLabel = "Type", applyLabel = "Show", types, value, period, periods = PERIODS, resetTo = ALL_TIME, onApply, onClose }) => {
+export const FilterDialog = ({ visible, title = "Filter", typeLabel = "Type", applyLabel = "Show", applyIcon = "filter-check-outline", types, value, period, periods = PERIODS, resetTo = ALL_TIME, onApply, onClose }) => {
   const { currentTheme: theme } = useTheme();
   const c = theme.colors;
   const s = getStyles(theme);
@@ -120,7 +120,7 @@ export const FilterDialog = ({ visible, title = "Filter", typeLabel = "Type", ap
             />
             <Button
               label={applyLabel}
-              icon="filter-check-outline"
+              icon={applyIcon}
               onPress={() => {
                 onApply(kind, dates);
                 onClose();

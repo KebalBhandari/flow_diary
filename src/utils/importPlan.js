@@ -123,7 +123,7 @@ const fingerprint = (t) =>
   [localDay(t.date), t.type, key(t.accountName), key(t.toAccountName), round(t.amount), key(t.description)].join("|");
 
 const planTransactions = (rows, data, options, ctx) => {
-  const plan = { problems: [], accounts: [], categories: [], transactions: [], duplicates: 0, balances: [], existing: 0, merged: 0 };
+  const plan = { problems: [...ctx.problems], accounts: [], categories: [], transactions: [], duplicates: 0, balances: [], existing: 0, merged: 0 };
   plan.dateOrder = dateOrder(rows.map((r) => r.date));
   plan.dayFirst = plan.dateOrder === "ask" ? options.dayFirst ?? true : plan.dateOrder === "day";
 
@@ -157,12 +157,39 @@ const planTransactions = (rows, data, options, ctx) => {
     here.set(f, (here.get(f) || 0) + 1);
   }
 
-  const created = new Set();
   const change = new Map();
   const move = (account, by) => change.set(account.id, (change.get(account.id) || 0) + by);
 
+  const known = new Map(ctx.accounts.map((a) => [key(a.name), a]));
+  const accountFor = (name, code) => {
+    const existing = accounts.get(key(name));
+    if (existing) {
+      if (code && String(code).trim().toUpperCase() !== existing.currency) return { error: `"${existing.name}" is in ${existing.currency}, not ${code}` };
+      return { account: existing };
+    }
+    const currency = currencyOf(code || ctx.baseCurrency);
+    if (!currency) return { error: `"${code}" is not a currency code we know` };
+    const target = matcher.find(name, currency.code);
+    if (target) return { account: target };
+    const type = known.get(key(name))?.type || (/\b(cash|wallet)\b/i.test(name) ? "cash" : "checking");
+    return { account: newAccount({ name: name.trim(), type, currency: currency.code, symbol: currency.symbol, currentBalance: 0 }, ctx), isNew: true };
+  };
+  const addAccount = (account) => {
+    accounts.set(key(account.name), account);
+    plan.accounts.push(account);
+    const opening = known.get(key(account.name))?.opening;
+    if (opening) move(account, opening);
+  };
+
+  for (const a of ctx.accounts) {
+    const place = accountFor(a.name, a.currency);
+    if (place.error) plan.problems.push({ line: a.name, where: "Account", message: place.error });
+    else if (place.isNew) addAccount(place.account);
+    else matcher.use(a.name);
+  }
+
   for (const row of rows) {
-    const problem = (message) => plan.problems.push({ line: row.line, message });
+    const problem = (message) => plan.problems.push({ line: row.line, where: row.where, message });
     const type = key(row.type);
     if (!["income", "expense", "transfer"].includes(type)) { problem(row.type ? `"${row.type}" is not income, expense or transfer` : "The type is empty"); continue; }
     const date = parseDate(row.date, row.time, plan.dayFirst);
@@ -172,20 +199,6 @@ const planTransactions = (rows, data, options, ctx) => {
     if (amount === null) { problem(row.amount ? `"${row.amount}" is not an amount` : "The amount is empty"); continue; }
     if (amount <= 0) { problem("The amount must be more than 0"); continue; }
     if (!row.account) { problem("The account is empty"); continue; }
-
-    const accountFor = (name, code) => {
-      const existing = accounts.get(key(name));
-      if (existing) {
-        if (code && String(code).trim().toUpperCase() !== existing.currency) return { error: `"${existing.name}" is in ${existing.currency}, not ${code}` };
-        return { account: existing };
-      }
-      const currency = currencyOf(code || ctx.baseCurrency);
-      if (!currency) return { error: `"${code}" is not a currency code we know` };
-      const target = matcher.find(name, currency.code);
-      if (target) return { account: target };
-      const accountType = /\b(cash|wallet)\b/i.test(name) ? "cash" : "checking";
-      return { account: newAccount({ name: name.trim(), type: accountType, currency: currency.code, symbol: currency.symbol, currentBalance: 0 }, ctx), isNew: true };
-    };
 
     const from = accountFor(row.account, row.currency);
     if (from.error) { problem(from.error); continue; }
@@ -209,10 +222,7 @@ const planTransactions = (rows, data, options, ctx) => {
     matcher.use(row.account);
     if (to) matcher.use(row.toAccount);
     for (const side of [from, to]) {
-      if (!side?.isNew) continue;
-      accounts.set(key(side.account.name), side.account);
-      created.add(side.account.id);
-      plan.accounts.push(side.account);
+      if (side?.isNew) addAccount(side.account);
     }
 
     const categoryName = type === "transfer" ? "Transfer" : row.category || "";
@@ -275,5 +285,11 @@ const planTransactions = (rows, data, options, ctx) => {
 
 export const planImport = (file, data, options, { makeId, baseCurrency = "USD", now = new Date().toISOString() }) => ({
   kind: file.kind,
-  ...(file.kind === "accounts" ? planAccounts : planTransactions)(file.rows, data, options, { makeId, baseCurrency, now }),
+  ...(file.kind === "accounts" ? planAccounts : planTransactions)(file.rows, data, options, {
+    makeId,
+    baseCurrency,
+    now,
+    accounts: file.accounts || [],
+    problems: file.problems || [],
+  }),
 });

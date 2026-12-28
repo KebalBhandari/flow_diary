@@ -39,12 +39,20 @@ const TOPICS = [
         a: "Yes. Open Transactions and tap the filter button beside the search box. Pick a period such as last month or last 3 months, or set your own From and To days under Custom dates. You can pick income, expenses or transfers there too, and search within the result.",
       },
       {
-        q: "Can I get my transactions as a spreadsheet?",
-        a: "Yes. Export and backup has CSV exports for transactions and accounts. They open in Excel, Numbers or Google Sheets.",
+        q: "Can I get my transactions as a spreadsheet or PDF?",
+        a: "Yes. Open More, then Export and backup, and tap Export. Choose PDF or CSV, then the type and dates you want. CSV files open in Excel, Numbers or Google Sheets. Accounts can be exported as CSV too.",
       },
       {
         q: "Can I bring in records from a spreadsheet?",
-        a: "Yes. Open More, then Export and backup, and tap Import accounts or transactions. The page lists the columns and has sample files to fill in. Files exported from Flow Diary work as they are. You see what will be added before anything is saved, and transactions you already have are skipped. If an account in the file has another name but the same currency as one of yours, you choose whether to merge them.",
+        a: "Yes. Open More, then Export and backup, and tap Import. The page lists the columns and has sample files to fill in. Files exported from Flow Diary work as they are. You see what will be added before anything is saved, and transactions you already have are skipped. If an account in the file has another name but the same currency as one of yours, you choose whether to merge them.",
+      },
+      {
+        q: "Can I move from Bluecoins?",
+        a: "Yes. Make a local backup in Bluecoins, then open Export and backup here, tap Import, and choose the .fydb file. Accounts, opening balances, categories, income, expenses and transfers are brought in after you check them. Budgets, reminders, labels and photos are not.",
+      },
+      {
+        q: "How do credit cards work?",
+        a: "Add an account of the type Credit card and enter what you owe now. That amount is taken off your total balance. Spending on the card adds to what you owe. When you pay the card, record a transfer from your bank account to the card, so the payment is not counted as spending twice. To correct what you owe, edit the account.",
       },
       {
         q: "Does the app work without internet?",

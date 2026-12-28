@@ -38,6 +38,7 @@ All records are kept on the phone in an AES-256 encrypted database. The internet
 
 ### Accounts and currencies
 - Checking, savings, credit card, investment and cash accounts, each in its own currency.
+- Credit cards are tracked as money you owe and taken off the total balance.
 - 100+ currencies, a main currency for totals, and favourite currencies pinned in Exchange rates.
 - Live exchange rates when online; the last saved rates, or rates you type in yourself, when offline.
 
@@ -65,6 +66,8 @@ All records are kept on the phone in an AES-256 encrypted database. The internet
 - Full backup to a file, optionally locked with a password, and restore on the same or another phone.
 - Automatic daily, weekly or monthly backups, optionally copied to a folder you choose.
 - CSV export of transactions and accounts for Excel, Google Sheets or Numbers.
+- An Export page with PDF and CSV files of transactions, filtered by type and dates.
+- Import from a Bluecoins backup (`.fydb`), with the same preview and duplicate detection.
 - CSV import with sample files, a preview, duplicate detection and merging into existing accounts.
 
 ### Home screen widgets (Android)

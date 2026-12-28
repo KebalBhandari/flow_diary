@@ -12,8 +12,6 @@ import { useTwoColumns, useTabletType } from "../hooks/useLayout";
 import { Group, GroupLabel, Row, Column, Columns, StackHeader } from "../components/ui";
 import { PasswordModal } from "../components/PasswordModal";
 import {
-  exportTransactionsCsv,
-  exportAccountsCsv,
   exportBackup,
   pickBackupFile,
   restoreBackup,
@@ -29,13 +27,17 @@ const HISTORY_META = {
   "csv-accounts": { icon: "file-table-outline", title: () => "Accounts CSV" },
   "csv-import-transactions": { icon: "file-import-outline", title: () => "Imported transactions" },
   "csv-import-accounts": { icon: "file-import-outline", title: () => "Imported accounts" },
+  "pdf-transactions": { icon: "file-pdf-box", title: () => "Transactions PDF" },
+  "bluecoins-import-transactions": { icon: "database-import-outline", title: () => "Imported from Bluecoins" },
 };
+
+const FILE_KIND = /^(csv|pdf|bluecoins)-/;
 
 const plural = (n, one, many) => `${(n || 0).toLocaleString()} ${n === 1 ? one : many}`;
 
 const historyDetail = (e) => {
   if (e.kind === "csv-transactions") return plural(e.rows, "row", "rows");
-  if (e.kind === "csv-import-transactions") return plural(e.rows, "transaction", "transactions");
+  if (e.rows !== undefined && e.kind.endsWith("transactions")) return plural(e.rows, "transaction", "transactions");
   if (e.kind === "csv-accounts" || e.kind === "csv-import-accounts") return plural(e.rows, "account", "accounts");
   const base = `${plural(e.transactions, "transaction", "transactions")}, ${plural(e.accounts, "account", "accounts")}`;
   if (e.kind === "restore" && e.backupFrom) {
@@ -68,7 +70,7 @@ const ExportBackupScreen = ({ navigation }) => {
   const [showAll, setShowAll] = useState(false);
   const c = theme.colors;
   const filtered = history.filter((e) =>
-    filter === "all" ? true : filter === "csv" ? e.kind.startsWith("csv") : filter === "backup" ? e.kind.endsWith("backup") : e.kind === filter,
+    filter === "all" ? true : filter === "files" ? FILE_KIND.test(e.kind) : filter === "backup" ? e.kind.endsWith("backup") : e.kind === filter,
   );
   const shown = showAll ? filtered : filtered.slice(0, 6);
   const lastBackup = history.find((e) => e.kind.endsWith("backup"));
@@ -126,29 +128,23 @@ const ExportBackupScreen = ({ navigation }) => {
       <ScrollView contentContainerStyle={styles.content}>
         <Columns>
           <Column>
-            <GroupLabel style={{ marginTop: 8 }}>Spreadsheet files</GroupLabel>
-            <Group footer="CSV files open in Excel, Google Sheets, Numbers and any other spreadsheet app. Import reads the same files, and has samples to start from.">
+            <GroupLabel style={{ marginTop: 8 }}>Files</GroupLabel>
+            <Group footer="Export makes PDF and CSV files of your records. Import reads CSV files and Bluecoins backups (.fydb).">
               <Row
-                icon="file-delimited-outline"
+                icon="file-export-outline"
                 tone="moss"
-                label="Export transactions"
-                value={busy === "csv" ? "Preparing" : "CSV"}
-                onPress={() => run("csv", exportTransactionsCsv)}
-                disabled={!!busy}
-              />
-              <Row
-                icon="file-table-outline"
-                tone="moss"
-                label="Export accounts"
-                value={busy === "accounts" ? "Preparing" : "CSV"}
-                onPress={() => run("accounts", exportAccountsCsv)}
+                label="Export"
+                detail="Transactions, accounts and reports"
+                value="PDF, CSV"
+                onPress={() => navigation.navigate("ExportScreen")}
                 disabled={!!busy}
               />
               <Row
                 icon="file-import-outline"
                 tone="moss"
-                label="Import accounts or transactions"
-                value="CSV"
+                label="Import"
+                detail="Accounts or transactions"
+                value="CSV, FYDB"
                 onPress={() => navigation.navigate("ImportScreen")}
                 disabled={!!busy}
               />
@@ -206,7 +202,7 @@ const ExportBackupScreen = ({ navigation }) => {
                   { key: "all", label: "All" },
                   { key: "backup", label: "Backups" },
                   { key: "restore", label: "Restores" },
-                  { key: "csv", label: "CSV" },
+                  { key: "files", label: "Files" },
                 ].map((f) => {
                   const active = filter === f.key;
                   return (
@@ -231,7 +227,7 @@ const ExportBackupScreen = ({ navigation }) => {
               <View style={[styles.empty, { backgroundColor: c.surface, borderColor: c.outline }]}>
                 <Icon source="history" size={20} color={c.muted} />
                 <Text style={[styles.emptyText, { color: c.onSurfaceVariant }]}>
-                  {history.length === 0 ? "Backups, restores and CSV files show up here" : "Nothing of this kind yet"}
+                  {history.length === 0 ? "Backups, restores and exported files show up here" : "Nothing of this kind yet"}
                 </Text>
               </View>
             ) : (

@@ -24,6 +24,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import useTheme from "../store/themeStore";
 import { useDialogWidth, useTabletType, useTwoColumns } from "../hooks/useLayout";
 import { formatCurrency } from "../utils/formatters";
+import { accountTypeName, cardStatus, isLiability } from "../utils/liability";
 import { useTransactionsByAccount } from "../hooks/useTransactions";
 import { useAccount, useDeleteAccount, useToggleFavoriteAccount } from "../hooks/useAccounts";
 import { useCategories } from "../hooks/useCategories";
@@ -282,6 +283,8 @@ export const AccountDetailsScreen = ({ navigation, route }) => {
     );
   });
 
+  const card = isLiability(account) ? cardStatus(account) : null;
+
   const BalanceHeader = () => (
     <View style={styles.accountCard}>
       <FlowWaves color={theme.colors.primary} />
@@ -303,7 +306,7 @@ export const AccountDetailsScreen = ({ navigation, route }) => {
             {account?.name}
           </Text>
           <Text style={styles.accountType}>
-            {account?.type?.charAt(0).toUpperCase() + account?.type?.slice(1)}
+            {accountTypeName(account?.type)}
           </Text>
         </View>
         <View
@@ -321,10 +324,10 @@ export const AccountDetailsScreen = ({ navigation, route }) => {
       </View>
 
       <View style={styles.balanceSection}>
-        <Text style={styles.balanceLabel}>Current balance</Text>
+        <Text style={styles.balanceLabel}>{card ? card.label : "Current balance"}</Text>
         <Text style={styles.balanceAmount}>
           {formatCurrency(
-            account?.currentBalance,
+            card ? card.amount : account?.currentBalance,
             account?.currency,
             account?.symbol
           )}

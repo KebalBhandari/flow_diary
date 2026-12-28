@@ -33,7 +33,7 @@ export const formatBytes = (bytes) => {
   return `${n < 10 ? n.toFixed(1) : Math.round(n)} ${units[i]}`;
 };
 
-const EXPORT_FILE = /^flow-diary.*\.(csv|json)$/i;
+const EXPORT_FILE = /^flow-diary.*\.(csv|json|pdf)$/i;
 
 export const measureStorage = async () => {
   const stats = await getStorageStats();

@@ -44,7 +44,7 @@ export const useBalanceTrend = () => {
 
       trend.unshift({
         x: i,
-        y: Math.max(0, currentBalance),
+        y: currentBalance,
         balance: currentBalance,
         date: dateKey,
         label:

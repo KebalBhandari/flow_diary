@@ -79,7 +79,7 @@ const PRIVACY = {
     {
       title: "Backups and exports",
       body: [
-        "CSV files and backups are created only when you ask, and saved or shared only where you choose. Automatic backups run only if you turn them on, and are saved in the app's private folder and, if you pick one, a folder on your phone. A backup can be locked with a password. Without one, anyone who has the file can read it.",
+        "CSV files, PDF files and backups are created only when you ask, and saved or shared only where you choose. Automatic backups run only if you turn them on, and are saved in the app's private folder and, if you pick one, a folder on your phone. A backup can be locked with a password. Without one, anyone who has the file can read it.",
       ],
     },
     {

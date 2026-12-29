@@ -16,7 +16,7 @@ export const deleteCategory = (_userId, categoryId) => LocalService.localDeleteC
 
 export const initializeDefaultCategories = async () => {
   const existing = await LocalService.localGetCategories(LOCAL_USER_ID);
-  if (existing.length > 0) return;
+  if (existing.length > 0) return false;
   let order = 0;
   for (const [key, category] of Object.entries(TRANSACTION_CATEGORIES)) {
     await LocalService.localCreateCategory(LOCAL_USER_ID, {
@@ -30,6 +30,7 @@ export const initializeDefaultCategories = async () => {
       parentId: null,
     });
   }
+  return true;
 };
 
 export const buildCategoryTree = (categories) => {

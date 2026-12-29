@@ -91,7 +91,7 @@ const BackupListScreen = ({ navigation }) => {
             </View>
             <Text style={s.emptyTitle}>{backups.length === 0 ? "No backups on this phone yet" : `No ${filterName}backups`}</Text>
             <Text style={s.emptyText}>
-              Automatic backups and the ones you export from Export and backup are kept here, ready to restore.
+              Automatic backups and the ones you make in Backup and recovery are kept here, ready to restore.
             </Text>
             <Button
               label="Set up automatic backup"

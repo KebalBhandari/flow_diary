@@ -9,6 +9,7 @@ import { PAGE_EDGE } from "./SectionHeader";
 export const CONTACT_EMAIL = "hello@kebalbhandari.com.np";
 export const DEVELOPER = "Kebal Prasad Bhandari";
 export const SOURCE_URL = "https://github.com/KebalBhandari/flow_diary";
+export const COFFEE_URL = "https://buymeacoffee.com/kebalbhandari";
 
 export const LegalDocument = ({ doc, navigation }) => {
   const { currentTheme: theme } = useTheme();

@@ -31,6 +31,7 @@ All records are kept on the phone in an AES-256 encrypted database. The internet
 
 ### Recording money
 - Income, expense and transfer transactions, with date, time, category, description and a receipt photo (camera or gallery, compressed on the device).
+- Scan a payment receipt (photo, screenshot or PDF from eSewa, Khalti or a bank) to fill in a transaction. The text is read on the device (Android).
 - Transfers between accounts in different currencies, with the exchange rate filled in and editable.
 - Quick picks for the two most recently used accounts; with only one account it is selected automatically.
 - Automatic descriptions when you leave the field empty, and a short reference code for every transaction.
@@ -67,7 +68,7 @@ All records are kept on the phone in an AES-256 encrypted database. The internet
 - Automatic daily, weekly or monthly backups, optionally copied to a folder you choose.
 - CSV export of transactions and accounts for Excel, Google Sheets or Numbers.
 - An Export page with PDF and CSV files of transactions, filtered by type and dates.
-- Import from a Bluecoins backup (`.fydb`), with the same preview and duplicate detection.
+- Import from other apps: Bluecoins (`.fydb`), Cashew (`.sql`, CSV), Money Manager by Realbyte (`.mmbak`), Ivy Wallet (`.zip`, `.json`, CSV), and CSV files from Wallet by BudgetBakers, Spendee, Monefy and 1Money.
 - CSV import with sample files, a preview, duplicate detection and merging into existing accounts.
 
 ### Home screen widgets (Android)
@@ -173,8 +174,8 @@ src/
   utils/               Formatting, currency conversion, auto descriptions
   widgets/             Android home screen widgets
 assets/                Icons, splash images, widget previews
-modules/               Local native module: backup key and hiding the recent apps preview (Android)
-plugins/               Expo config plugins for signing, R8 and Windows build paths
+modules/               Local native modules (Android): backup key, hiding the recent apps preview, reading receipt text
+plugins/               Expo config plugins for signing, R8, Windows build paths and private text recognition
 app-screenshots/       Images used in this README
 .github/workflows/     CI and release builds
 ```

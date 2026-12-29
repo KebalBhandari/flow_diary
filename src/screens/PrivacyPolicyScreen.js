@@ -2,7 +2,7 @@ import { LegalDocument, CONTACT_EMAIL, DEVELOPER } from "../components/LegalDocu
 
 const PRIVACY = {
   title: "Privacy",
-  updated: "December 21, 2026",
+  updated: "December 29, 2026",
   summary: [
     "Your records never leave your phone unless you export them",
     "No account, no ads, no analytics, no tracking",
@@ -71,7 +71,7 @@ const PRIVACY = {
           list: [
             "Notifications: for reminders about planned payments, budgets and the daily nudge. Scheduled on the phone, never sent from a server.",
             "Biometrics: to unlock the app with your fingerprint or face, handled by the phone. The app never sees the biometric data.",
-            "Photos and camera: only when you choose a profile picture or attach a receipt.",
+            "Photos and camera: only when you choose a profile picture, attach a receipt or have one read. The text in a receipt is read on your phone, and the picture is not sent anywhere.",
           ],
         },
       ],

@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { logActivity } from "../services/activityService";
+import { importedFrom } from "../utils/importSources";
 
 const MAX_ENTRIES = 50;
 
@@ -16,7 +17,7 @@ const useBackupHistory = create(
             MAX_ENTRIES,
           ),
         })),
-      clear: () => set({ entries: [] }),
+      clear: (only) => set((state) => ({ entries: only ? state.entries.filter((e) => !only(e)) : [] })),
     }),
     { name: "backup-history", storage: createJSONStorage(() => AsyncStorage) },
   ),
@@ -28,10 +29,13 @@ const TITLES = {
   restore: "Backup restored",
   "csv-transactions": "Transactions exported",
   "csv-accounts": "Accounts exported",
-  "csv-import-transactions": "Transactions imported",
-  "csv-import-accounts": "Accounts imported",
   "pdf-transactions": "Transactions saved as PDF",
-  "bluecoins-import-transactions": "Bluecoins backup imported",
+};
+const titleOf = (kind) => {
+  const from = importedFrom(kind);
+  if (!from) return TITLES[kind] || "Backup";
+  if (from.name) return `Imported from ${from.name}`;
+  return from.what === "accounts" ? "Accounts imported" : "Transactions imported";
 };
 const count = (n = 0, one) => `${n.toLocaleString()} ${n === 1 ? one : `${one}s`}`;
 
@@ -42,7 +46,7 @@ export const logBackupEvent = (entry) => {
   logActivity({
     kind: "data",
     action: entry.kind === "restore" ? "warn" : "add",
-    title: TITLES[entry.kind] || "Backup",
+    title: titleOf(entry.kind),
     detail:
       entry.rows !== undefined
         ? count(entry.rows, entry.kind.endsWith("accounts") ? "account" : "transaction")

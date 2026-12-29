@@ -2,6 +2,23 @@
 
 Notable changes to Flow Diary. Each version here has a matching [release](https://github.com/KebalBhandari/flow_diary/releases).
 
+## Unreleased
+
+### Added
+- Import from Cashew, Money Manager (Realbyte) and Ivy Wallet backups, and from CSV files made by Wallet by BudgetBakers, Spendee, Monefy, 1Money, Cashew and Ivy Wallet.
+- Pick the app you are moving from, with steps for getting the file out of it.
+- Scan icon in Add transaction: fill in a transaction from a photo, screenshot or PDF of a payment receipt (eSewa, Khalti, Rastriya Banijya Bank). It is read on the phone. Android only.
+- Export transactions as PDF or CSV from the Activity screen, using the filter you have applied.
+- Search the apps you can import from.
+- Copy the Buy me a coffee and source code links from About.
+
+### Changed
+- Export and backup is now two pages: Import and export, and Backup and recovery. Each has its own history.
+- The More menu has new groups to match.
+
+### Fixed
+- Categories no longer show as empty right after first setup.
+
 ## 6.2.0
 
 PDF and CSV exports in one place, importing from Bluecoins, and credit cards tracked as money you owe.

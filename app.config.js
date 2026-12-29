@@ -41,6 +41,7 @@ export default {
       "./plugins/withR8",
       "./plugins/withAndroidLocal",
       "./plugins/withShortCxxPaths",
+      "./plugins/withPrivateTextRecognition",
       ["expo-sqlite", { useSQLCipher: true }],
       [
         "expo-local-authentication",

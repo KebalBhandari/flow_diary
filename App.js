@@ -142,7 +142,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (dbReady && user) initializeDefaultCategories().catch((e) => console.warn(e));
+    if (!dbReady || !user) return;
+    initializeDefaultCategories()
+      .then((added) => added && queryClient.invalidateQueries({ queryKey: ["categories"] }))
+      .catch((e) => console.warn(e));
   }, [dbReady, user]);
 
   const paperTheme = React.useMemo(() => createPaperTheme(currentTheme), [currentTheme]);

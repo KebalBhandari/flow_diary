@@ -6,7 +6,9 @@ import AccountsScreen from "../screens/AccountsScreen";
 import SettingsScreen from "../screens/SettingsScreen";
 import MoreScreen from "../screens/MoreScreen";
 import ExchangeRatesScreen from "../screens/ExchangeRatesScreen";
-import ExportBackupScreen from "../screens/ExportBackupScreen";
+import BackupRecoveryScreen from "../screens/BackupRecoveryScreen";
+import ImportExportScreen from "../screens/ImportExportScreen";
+import ImportSourcesScreen from "../screens/ImportSourcesScreen";
 import ExportScreen from "../screens/ExportScreen";
 import ImportScreen from "../screens/ImportScreen";
 import ActivityScreen from "../screens/ActivityScreen";
@@ -213,7 +215,9 @@ const AppStack = () => {
       <Stack.Screen name="PinSetupScreen" component={PinSetupScreen} options={{ headerShown: false }} />
       <Stack.Screen name="SettingsScreen" component={SettingsScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ExchangeRatesScreen" component={ExchangeRatesScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="ExportBackupScreen" component={ExportBackupScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ImportExport" component={ImportExportScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ImportSources" component={ImportSourcesScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="BackupRecovery" component={BackupRecoveryScreen} options={{ headerShown: false }} />
       <Stack.Screen name="AnalyticsScreen" component={AnalyticsScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ActivityScreen" component={ActivityScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ExportScreen" component={ExportScreen} options={{ headerShown: false }} />

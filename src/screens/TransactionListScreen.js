@@ -27,6 +27,7 @@ import { formatCurrency } from "../utils/formatters";
 import { localDay } from "../utils/csvFormat";
 import { ALL_TIME, periodLabel, periodRange } from "../utils/dateRange";
 import { FilterDialog } from "../components/FilterDialog";
+import { ExportDialog, useTransactionExport } from "../components/ExportDialog";
 import { useTransactions } from "../hooks/useTransactions";
 import { useCategories } from "../hooks/useCategories";
 import { DashboardHeader } from "../components/DashboardHeader";
@@ -222,6 +223,8 @@ export const TransactionListScreen = ({ navigation }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [user, setUser] = useState(null);
   const [modalVisible, setModalVisible] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const { busy: exporting, exportTransactions } = useTransactionExport();
   const [period, setPeriod] = useState(ALL_TIME);
   const range = periodRange(period);
   const filtered = !!range || filter !== "all";
@@ -459,12 +462,14 @@ export const TransactionListScreen = ({ navigation }) => {
         }}
         onClose={() => setModalVisible(false)}
       />
+      <ExportDialog visible={exportOpen} type={filter} period={period} onExport={exportTransactions} onClose={() => setExportOpen(false)} />
 
       <View style={[isTablet && styles.headerTablet, !split && styles.single]}>
         <DashboardHeader
           title=""
           leading={<ProfileIdentity onPress={() => navigation.navigate("ProfileScreen")} />}
-          onNotificationsPress={() => navigation.navigate("NotificationsScreen")}
+          onExportPress={() => setExportOpen(true)}
+          exporting={exporting}
         />
       </View>
 

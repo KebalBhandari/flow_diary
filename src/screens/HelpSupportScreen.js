@@ -28,7 +28,7 @@ const TOPICS = [
     items: [
       {
         q: "How do I back up my data?",
-        a: "Open More, then Export and backup, and tap Back up everything. Save the file somewhere safe, like your computer or a cloud drive you trust. Add a password to encrypt it. Restore it later from the same screen. You can also turn on automatic backups to make one every day or week, and on Android have each copied to a folder you choose.",
+        a: "Open More, then Backup and recovery, and tap Back up everything. Save the file somewhere safe, like your computer or a cloud drive you trust. Add a password to encrypt it. Restore it later from the same screen. You can also turn on automatic backups to make one every day or week, and on Android have each copied to a folder you choose.",
       },
       {
         q: "Where can I see my spending habits?",
@@ -40,15 +40,15 @@ const TOPICS = [
       },
       {
         q: "Can I get my transactions as a spreadsheet or PDF?",
-        a: "Yes. Open More, then Export and backup, and tap Export. Choose PDF or CSV, then the type and dates you want. CSV files open in Excel, Numbers or Google Sheets. Accounts can be exported as CSV too.",
+        a: "Yes. Open More, then Import and export, and tap Export my records. Choose PDF or CSV, then the type and dates you want. CSV files open in Excel, Numbers or Google Sheets. Accounts can be exported as CSV too. The export icon in Activity saves the transactions that match the type and dates you filtered there.",
       },
       {
         q: "Can I bring in records from a spreadsheet?",
-        a: "Yes. Open More, then Export and backup, and tap Import. The page lists the columns and has sample files to fill in. Files exported from Flow Diary work as they are. You see what will be added before anything is saved, and transactions you already have are skipped. If an account in the file has another name but the same currency as one of yours, you choose whether to merge them.",
+        a: "Yes. Open More, then Import and export, and choose Spreadsheet or Flow Diary CSV. The page lists the columns and has sample files to fill in. Files exported from Flow Diary work as they are. You see what will be added before anything is saved, and transactions you already have are skipped. If an account in the file has another name but the same currency as one of yours, you choose whether to merge them.",
       },
       {
-        q: "Can I move from Bluecoins?",
-        a: "Yes. Make a local backup in Bluecoins, then open Export and backup here, tap Import, and choose the .fydb file. Accounts, opening balances, categories, income, expenses and transfers are brought in after you check them. Budgets, reminders, labels and photos are not.",
+        q: "Can I move from another app?",
+        a: "Yes. Open More, then Import and export, and pick the app, or tap View all to search the list: Cashew, Bluecoins, Money Manager (Realbyte), Ivy Wallet, Wallet by BudgetBakers, Spendee, Monefy or 1Money. The page shows how to get the file from that app and what is brought in. Accounts, categories, income, expenses and transfers are added after you check them. Budgets, reminders and photos are not.",
       },
       {
         q: "How do credit cards work?",
@@ -63,6 +63,10 @@ const TOPICS = [
   {
     title: "Privacy and security",
     items: [
+      {
+        q: "Are my receipts sent anywhere when I scan them?",
+        a: "No. The text is read on your phone. On Android, tap the scan icon at the top right of Add transaction and choose a photo or PDF from eSewa, Khalti or your bank. Check what was filled in before you save.",
+      },
       {
         q: "Is my financial data secure?",
         a: "Your records never leave your phone unless you export them. They are kept in an AES-256 encrypted database, and you can lock the app with a PIN or biometrics in Settings, under Security. Android's own phone backup never includes your records.",

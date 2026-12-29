@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   View,
   StyleSheet,
@@ -39,14 +39,14 @@ import {
 import AppLoader from "../components/AppLoader";
 import DatePickerModal from "../components/DatePickerModal";
 import * as ImagePicker from "expo-image-picker";
-import * as ImageManipulator from "expo-image-manipulator";
 import useAuthStore from "../store/authStore";
 
 import { type } from "../config/theme";
 import { appAlert } from "../components/Dialog";
 import { SearchField } from "../components/SearchField";
-const MAX_IMAGE_SIZE_KB = 500;
-const MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_KB * 1024;
+import { ScanDialog } from "../components/ScanDialog";
+import { receiptPhoto } from "../utils/receiptPhoto";
+import { canReadReceipts, scanReceipt } from "../services/receiptService";
 
 const AddTransactionScreen = ({ navigation, route }) => {
   const {
@@ -54,9 +54,14 @@ const AddTransactionScreen = ({ navigation, route }) => {
     transactionId,
     transaction: initialTransaction,
     prefill: prefillParam,
+    scan,
     type: linkType, // from a widget link: flowdiary://add?type=expense
   } = route.params || {};
-  const prefill = prefillParam || (["income", "expense", "transfer"].includes(linkType) ? { type: linkType } : undefined);
+  const [scanned, setScanned] = useState(null);
+  const [scanOpen, setScanOpen] = useState(!!scan && canReadReceipts);
+  const scrollRef = useRef(null);
+  const [isScanning, setIsScanning] = useState(false);
+  const prefill = scanned || prefillParam || (["income", "expense", "transfer"].includes(linkType) ? { type: linkType } : undefined);
   const { currentTheme: theme, isDark } = useTheme();
   const systemColorScheme = useColorScheme();
   const styles = useTabletType(getStyles(theme));
@@ -155,6 +160,17 @@ const AddTransactionScreen = ({ navigation, route }) => {
     );
   };
 
+  const fromReceipt = !isEditing && !!prefill && prefill === scanned;
+  const receiptWarnings = fromReceipt
+    ? [
+        prefill.repeated && `A transaction with the reference ${prefill.reference} is already here.`,
+        prefill.unfinished && `The receipt says "${prefill.unfinished}", so the money may not have moved.`,
+        !prefill.amount && "The amount could not be read. Type it in.",
+        !prefill.date && "The date could not be read. Today is filled in.",
+        currency && currency !== prefill.currency && `The receipt is in ${prefill.currency}, but this account is in ${currency}.`,
+      ].filter(Boolean)
+    : [];
+
   const selectedCategory = useMemo(() => {
     if (!category) return null;
     return categories.find((cat) => cat.id === category);
@@ -235,39 +251,13 @@ const AddTransactionScreen = ({ navigation, route }) => {
       if (prefill.accountId) setAccountId(prefill.accountId);
       if (prefill.amount) setAmount(prefill.amount);
       if (prefill.description) setDescription(prefill.description);
+      if (prefill.receiptImage) setReceiptImage(prefill.receiptImage);
+      if (prefill.date) {
+        setDate(new Date(prefill.date));
+        setTime(new Date(prefill.date));
+      }
     }
   }, [prefill, isEditing]);
-
-  const compressImage = async (uri) => {
-    let quality = 0.9;
-    let compressed = await ImageManipulator.manipulateAsync(
-      uri,
-      [{ resize: { width: 1024 } }],
-      {
-        compress: quality,
-        format: ImageManipulator.SaveFormat.JPEG,
-        base64: true,
-      },
-    );
-
-    while (
-      compressed.base64.length * 0.75 > MAX_IMAGE_SIZE_BYTES &&
-      quality > 0.1
-    ) {
-      quality -= 0.1;
-      compressed = await ImageManipulator.manipulateAsync(
-        uri,
-        [{ resize: { width: Math.floor(1024 * quality) } }],
-        {
-          compress: quality,
-          format: ImageManipulator.SaveFormat.JPEG,
-          base64: true,
-        },
-      );
-    }
-
-    return compressed.base64;
-  };
 
   const pickImage = async (useCamera = false) => {
     setIsProcessingImage(true);
@@ -294,14 +284,35 @@ const AddTransactionScreen = ({ navigation, route }) => {
           });
 
       if (!result.canceled && result.assets && result.assets[0]) {
-        const base64 = await compressImage(result.assets[0].uri);
-        setReceiptImage(`data:image/jpeg;base64,${base64}`);
+        setReceiptImage(await receiptPhoto(result.assets[0].uri));
       }
     } catch (error) {
       console.error("Error picking image:", error);
       appAlert("Could not add the photo", error?.message || "Please try again");
     } finally {
       setIsProcessingImage(false);
+    }
+  };
+
+  const readFrom = async (from) => {
+    setIsScanning(true);
+    try {
+      const receipt = await scanReceipt(from, userProfile?.displayName);
+      if (receipt) {
+        setAmount("");
+        setDescription("");
+        setReceiptImage(null);
+        setDate(new Date());
+        setTime(new Date());
+        setCategory(null);
+        setErrors({});
+        setScanned(receipt);
+        scrollRef.current?.scrollTo({ y: 0 });
+      }
+    } catch (error) {
+      appAlert("This receipt was not read", error?.message || "Please try again");
+    } finally {
+      setIsScanning(false);
     }
   };
 
@@ -663,8 +674,23 @@ const AddTransactionScreen = ({ navigation, route }) => {
               {isEditing ? "Edit transaction" : "Add transaction"}
             </Text>
           </View>
+          {!isEditing && canReadReceipts && (
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => setScanOpen(true)}
+              disabled={isScanning}
+              accessibilityRole="button"
+              accessibilityLabel="Scan a receipt"
+            >
+              <MaterialCommunityIcons name="line-scan" size={22} color={theme.colors.onSurface} />
+            </TouchableOpacity>
+          )}
         </View>
       </View>
+
+      <ScanDialog visible={scanOpen} onSelect={readFrom} onClose={() => setScanOpen(false)} />
+
+      {isScanning && <AppLoader message="Reading the receipt" />}
 
       {isSubmitting && (
         <AppLoader
@@ -675,6 +701,7 @@ const AddTransactionScreen = ({ navigation, route }) => {
       )}
 
       <ScrollView
+        ref={scrollRef}
         style={styles.content}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -746,6 +773,17 @@ const AddTransactionScreen = ({ navigation, route }) => {
                 </Text>
               )}
             </View>
+
+            {fromReceipt && (
+              <View style={styles.section}>
+                <Text style={styles.helperText}>
+                  {`Filled in from your ${prefill.provider ? `${prefill.provider} ` : ""}receipt. Check it against the original, and whether it is income or an expense.`}
+                </Text>
+                {receiptWarnings.map((warning) => (
+                  <Text key={warning} style={styles.errorText}>{warning}</Text>
+                ))}
+              </View>
+            )}
 
             <View style={styles.amountCard}>
               <Text style={styles.amountLabel}>

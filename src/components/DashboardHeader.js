@@ -12,6 +12,8 @@ export const DashboardHeader = ({
   eyebrow,
   onNotificationsPress,
   notificationCount = 0,
+  onExportPress,
+  exporting,
   right,
   onProfilePress,
 }) => {
@@ -43,6 +45,18 @@ export const DashboardHeader = ({
 
       <View style={[styles.side, styles.actions]}>
         {right}
+        {!!onExportPress && (
+          <TouchableOpacity
+            onPress={onExportPress}
+            disabled={exporting}
+            style={[styles.iconButton, exporting && { opacity: 0.4 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Export transactions"
+            activeOpacity={0.6}
+          >
+            <Icon source="file-export-outline" size={20} color={theme.colors.onSurface} />
+          </TouchableOpacity>
+        )}
         {!!onNotificationsPress && (
           <TouchableOpacity
             onPress={onNotificationsPress}

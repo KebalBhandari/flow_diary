@@ -6,7 +6,8 @@ import { useTwoColumns, useTabletType } from "../hooks/useLayout";
 import { type } from "../config/theme";
 import { Column, Columns, StackHeader, Group, GroupLabel, Row } from "../components/ui";
 import { BrandMark, BrandName } from "../components/BrandMark";
-import { CONTACT_EMAIL, DEVELOPER, SOURCE_URL } from "../components/LegalDocument";
+import { COFFEE_URL, CONTACT_EMAIL, DEVELOPER, SOURCE_URL } from "../components/LegalDocument";
+import { showToast } from "../components/Toast";
 import { PAGE_EDGE } from "../components/SectionHeader";
 
 const PROMISES = [
@@ -14,6 +15,16 @@ const PROMISES = [
   { icon: "eye-off-outline", title: "Nothing tracked", text: "No ads, no analytics, nothing sold." },
   { icon: "wifi-off", title: "Works offline", text: "Internet is only used for exchange rates." },
 ];
+
+const copyLink = async (url) => {
+  try {
+    const { setStringAsync } = await import("expo-clipboard");
+    await setStringAsync(url);
+    showToast("Link copied");
+  } catch {
+    showToast("Could not copy the link", { tone: "danger" });
+  }
+};
 
 const AboutScreen = ({ navigation }) => {
   const { currentTheme: theme } = useTheme();
@@ -59,6 +70,11 @@ const AboutScreen = ({ navigation }) => {
               <Row icon="help-circle-outline" tone="neutral" label="Help" onPress={() => navigation.navigate("HelpSupport")} />
             </Group>
 
+            <GroupLabel>Support the app</GroupLabel>
+            <Group footer="Optional. Every feature stays free.">
+              <Row icon="coffee-outline" tone="amber" label="Buy me a coffee" detail={COFFEE_URL.replace("https://", "")} value="Copy link" chevron={false} onPress={() => copyLink(COFFEE_URL)} />
+            </Group>
+
             <GroupLabel>Legal</GroupLabel>
             <Group>
               <Row icon="shield-lock-outline" label="Privacy" onPress={() => navigation.navigate("PrivacyPolicy")} />
@@ -68,7 +84,9 @@ const AboutScreen = ({ navigation }) => {
                 icon="code-tags"
                 label="Source code"
                 detail="Open source, GPL-3.0 license"
-                onPress={() => Linking.openURL(SOURCE_URL)}
+                value="Copy link"
+                chevron={false}
+                onPress={() => copyLink(SOURCE_URL)}
               />
             </Group>
           </Column>

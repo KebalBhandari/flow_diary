@@ -211,7 +211,8 @@ const SettingsScreen = ({ navigation }) => {
 
             <GroupLabel>Your data</GroupLabel>
             <Group>
-              <Row icon="tray-arrow-down" label="Export and backup" detail="PDF and CSV files, import, full backup" onPress={() => navigation.navigate("ExportBackupScreen")} />
+              <Row icon="swap-vertical" label="Import and export" onPress={() => navigation.navigate("ImportExport")} />
+              <Row icon="backup-restore" label="Backup and recovery" onPress={() => navigation.navigate("BackupRecovery")} />
               <Row icon="calendar-sync-outline" label="Automatic backup" detail={autoBackup.enabled ? FREQUENCIES[autoBackup.frequency]?.label : "Off"} onPress={() => navigation.navigate("AutoBackup")} />
             </Group>
 

@@ -103,7 +103,7 @@ const parseLines = (text, delimiter) => {
   return rows;
 };
 
-const norm = (s) => String(s || "").trim().toLowerCase().replace(/[_\s]+/g, " ");
+export const norm = (s) => String(s || "").trim().toLowerCase().replace(/[_\s]+/g, " ");
 
 const matchColumns = (columns, header) => {
   const names = header.map(norm);
@@ -117,7 +117,7 @@ const matchColumns = (columns, header) => {
 
 const MAX_ROWS = 20000;
 
-export const readCsv = (input) => {
+export const readTable = (input) => {
   if (input.startsWith("PK")) throw new Error("This is an Excel workbook. In Excel, save it as CSV UTF-8 and choose that file.");
   if (input.includes("\uFFFD")) throw new Error("Some letters in this file cannot be read. Save it again as CSV UTF-8 and choose that file.");
   const text = input.replace(/^\uFEFF/, "").replace(/^sep=.\r?\n/i, "").replace(/\r\n?/g, "\n");
@@ -125,9 +125,18 @@ export const readCsv = (input) => {
   const delimiter = [",", ";", "\t"].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
   const [header, ...body] = parseLines(text, delimiter);
   if (!header) throw new Error("This file is empty.");
+  if (!body.length) throw new Error("This file has column names but no rows under them.");
+  if (body.length > MAX_ROWS) throw new Error(`This file has more than ${MAX_ROWS.toLocaleString()} rows. Split it into smaller files.`);
+  return { header: header.cells, body };
+};
 
-  const asTransactions = matchColumns(TRANSACTION_COLUMNS, header.cells);
-  const asAccounts = matchColumns(ACCOUNT_COLUMNS, header.cells);
+export const cleanCell = (value) => (value || "").trim().replace(/^'(?=[=+\-@])/, "");
+
+export const readCsv = (input) => {
+  const { header, body } = readTable(input);
+
+  const asTransactions = matchColumns(TRANSACTION_COLUMNS, header);
+  const asAccounts = matchColumns(ACCOUNT_COLUMNS, header);
   let kind;
   if (!asTransactions.missing.length) kind = "transactions";
   else if (!asAccounts.missing.length) kind = "accounts";
@@ -137,13 +146,11 @@ export const readCsv = (input) => {
       `The first row must hold the column names. Missing for ${closer === asAccounts ? "accounts" : "transactions"}: ${closer.missing.join(", ")}.`,
     );
   }
-  if (!body.length) throw new Error("This file has column names but no rows under them.");
-  if (body.length > MAX_ROWS) throw new Error(`This file has more than ${MAX_ROWS.toLocaleString()} rows. Split it into smaller files.`);
 
   const { found } = kind === "transactions" ? asTransactions : asAccounts;
   const rows = body.map(({ line, cells }) => {
     const row = { line };
-    for (const [key, at] of Object.entries(found)) row[key] = (cells[at] || "").trim().replace(/^'(?=[=+\-@])/, "");
+    for (const [key, at] of Object.entries(found)) row[key] = cleanCell(cells[at]);
     return row;
   });
   return { kind, rows };

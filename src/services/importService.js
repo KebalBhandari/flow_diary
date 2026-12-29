@@ -2,33 +2,20 @@ import { File } from "expo-file-system";
 import * as DocumentPicker from "expo-document-picker";
 import * as Crypto from "expo-crypto";
 import { importRecords, readAllData } from "./db";
-import { isSQLiteFile, readBluecoinsFile } from "./bluecoinsService";
+import { readImportFile } from "./importFiles";
 import { shareCsv } from "./exportService";
-import { readCsv, sampleCsv } from "../utils/csvFormat";
+import { sampleCsv } from "../utils/csvFormat";
 import { planImport } from "../utils/importPlan";
 import { logBackupEvent } from "../store/backupHistoryStore";
 
-const MB = 1024 * 1024;
-const MAX_CSV_BYTES = 10 * MB;
-const MAX_BACKUP_BYTES = 50 * MB;
-
-const readImport = async (file) => {
-  if (isSQLiteFile(file)) {
-    if (file.size > MAX_BACKUP_BYTES) throw new Error("This backup is larger than 50 MB, which is too large to import.");
-    return readBluecoinsFile(file);
-  }
-  if (file.size > MAX_CSV_BYTES) throw new Error("This file is larger than 10 MB. Split it into smaller files.");
-  return readCsv(await file.text());
-};
-
-export const pickImportFile = async () => {
+export const pickImportFile = async (source) => {
   const result = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true, multiple: false });
   const asset = !result.canceled && result.assets?.[0];
   if (!asset) return null;
   const copy = new File(asset.uri);
   try {
     copy.rename(`import-${Crypto.randomUUID()}`);
-    return { name: asset.name, ...(await readImport(copy)), data: await readAllData() };
+    return { name: asset.name, ...(await readImportFile(copy, source)), data: await readAllData() };
   } finally {
     // The copy holds financial records, so it does not stay in the cache.
     try {

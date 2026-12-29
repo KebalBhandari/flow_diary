@@ -3,53 +3,37 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import useTheme from "../store/themeStore";
 import { useTwoColumns } from "../hooks/useLayout";
 import { Column, Columns, Group, GroupLabel, Row, StackHeader } from "../components/ui";
+import { EXPORT_TYPES, useTransactionExport } from "../components/ExportDialog";
 import { FilterDialog } from "../components/FilterDialog";
 import { appAlert } from "../components/Dialog";
-import { saveStatus } from "../components/SaveDialog";
-import {
-  deliverTransactionsPdf,
-  exportAccountsCsv,
-  exportTransactionsCsv,
-  findTransactions,
-  makeTransactionsPdf,
-} from "../services/exportService";
-import { explainPdfError } from "../services/reportService";
-import { ALL_TIME, ANALYTICS_PERIODS, formatRange, periodRange } from "../utils/dateRange";
+import { exportAccountsCsv } from "../services/exportService";
+import { ALL_TIME, ANALYTICS_PERIODS } from "../utils/dateRange";
 
-const TYPES = [
-  { key: "all", label: "All" },
-  { key: "income", label: "Income" },
-  { key: "expense", label: "Expenses" },
-  { key: "transfer", label: "Transfers" },
-];
 const FORMATS = {
   pdf: { title: "Export as PDF", applyLabel: "Export PDF", applyIcon: "file-pdf-box" },
   csv: { title: "Export as CSV", applyLabel: "Export CSV", applyIcon: "file-delimited-outline" },
 };
 
-const describeFilter = (type, period) => {
-  const range = periodRange(period);
-  const dates = range ? formatRange(range) : "All time";
-  return type === "all" ? dates : `${TYPES.find((t) => t.key === type).label} · ${dates}`;
-};
-
 const ExportScreen = ({ navigation }) => {
   const { currentTheme: theme } = useTheme();
   const twoColumns = useTwoColumns();
-  const [busy, setBusy] = useState(null);
+  const { busy: exporting, exportTransactions } = useTransactionExport();
+  const [accountsBusy, setAccountsBusy] = useState(false);
   const [format, setFormat] = useState("pdf");
   const [choosing, setChoosing] = useState(false);
   const [type, setType] = useState("all");
   const [period, setPeriod] = useState(ALL_TIME);
 
-  const run = async (key, fn) => {
-    setBusy(key);
+  const busy = accountsBusy ? "accounts" : exporting ? format : null;
+
+  const exportAccounts = async () => {
+    setAccountsBusy(true);
     try {
-      await fn();
+      await exportAccountsCsv();
     } catch (error) {
       appAlert("Something went wrong", error?.message || "Please try again");
     } finally {
-      setBusy(null);
+      setAccountsBusy(false);
     }
   };
 
@@ -58,30 +42,10 @@ const ExportScreen = ({ navigation }) => {
     setChoosing(true);
   };
 
-  const exportPdf = async (rows, description) => {
-    let file;
-    saveStatus.begin({ icon: "file-pdf-box", title: "Generating your PDF" });
-    try {
-      file = await makeTransactionsPdf(rows, description);
-      saveStatus.fail();
-    } catch (error) {
-      console.warn("Transactions PDF failed:", error);
-      saveStatus.fail();
-      const { title, message } = explainPdfError(error);
-      appAlert(title, message);
-      return;
-    }
-    await deliverTransactionsPdf(file, rows.length);
-  };
-
-  const exportTransactions = (nextType, nextPeriod) => {
+  const start = (nextType, nextPeriod) => {
     setType(nextType);
     setPeriod(nextPeriod);
-    run(format, async () => {
-      const rows = await findTransactions({ type: nextType, range: periodRange(nextPeriod) });
-      if (!rows.length) return appAlert("Nothing to export", "No transactions match this type and these dates.");
-      return format === "pdf" ? exportPdf(rows, describeFilter(nextType, nextPeriod)) : exportTransactionsCsv(rows);
-    });
+    exportTransactions(nextType, nextPeriod, format);
   };
 
   return (
@@ -118,7 +82,7 @@ const ExportScreen = ({ navigation }) => {
                 tone="moss"
                 label="Accounts as a spreadsheet"
                 value={busy === "accounts" ? "Preparing" : "CSV"}
-                onPress={() => run("accounts", exportAccountsCsv)}
+                onPress={exportAccounts}
                 disabled={!!busy}
               />
               <Row
@@ -138,11 +102,11 @@ const ExportScreen = ({ navigation }) => {
       <FilterDialog
         visible={choosing}
         {...FORMATS[format]}
-        types={TYPES}
+        types={EXPORT_TYPES}
         value={type}
         period={period}
         periods={ANALYTICS_PERIODS}
-        onApply={exportTransactions}
+        onApply={start}
         onClose={() => setChoosing(false)}
       />
     </View>

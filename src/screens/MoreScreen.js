@@ -50,8 +50,8 @@ const MoreScreen = ({ navigation }) => {
     {
       label: "Your data",
       items: [
-        { icon: "tray-arrow-down", tone: "moss", label: "Export and backup", detail: "PDF and CSV files, import, full backup", to: "ExportBackupScreen" },
-        { icon: "widgets-outline", tone: "moss", label: "Widgets", detail: "Balance and quick add on your home screen", to: "WidgetSettings" },
+        { icon: "swap-vertical", tone: "moss", label: "Import and export", detail: "Move from another app, PDF and CSV files", to: "ImportExport" },
+        { icon: "backup-restore", tone: "moss", label: "Backup and recovery", detail: "Full and automatic backups, restore", to: "BackupRecovery" },
         { icon: "harddisk", tone: "moss", label: "Storage", detail: storageLabel, to: "StorageScreen" },
       ],
     },
@@ -59,13 +59,19 @@ const MoreScreen = ({ navigation }) => {
       label: "App",
       items: [
         { icon: "cog-outline", label: "Settings", detail: "Security, reminders, appearance", to: "SettingsScreen" },
-        { icon: "help-circle-outline", label: "Help", to: "HelpSupport" },
+        { icon: "widgets-outline", label: "Widgets", detail: "Balance and quick add on your home screen", to: "WidgetSettings" },
+      ],
+    },
+    {
+      label: "Help and about",
+      items: [
+        { icon: "help-circle-outline", label: "Help", detail: "Answers and contact", to: "HelpSupport" },
         { icon: "information-outline", label: "About Flow Diary", detail: "Who makes it, privacy, terms, disclaimer", to: "About" },
       ],
     },
   ];
 
-  const [money, data, app] = sections;
+  const [money, data, app, help] = sections;
   const renderSection = (sec, first) => (
     <View key={sec.label}>
       <GroupLabel style={first && { marginTop: 0 }}>{sec.label}</GroupLabel>
@@ -104,10 +110,10 @@ const MoreScreen = ({ navigation }) => {
               <Icon source="chevron-right" size={20} color={theme.colors.muted} />
             </TouchableOpacity>
 
-            {twoColumns ? renderSection(data) : sections.map((sec) => renderSection(sec))}
+            {twoColumns ? [renderSection(money), renderSection(app)] : sections.map((sec) => renderSection(sec))}
           </Column>
           <Column>
-            {twoColumns && [renderSection(money, true), renderSection(app)]}
+            {twoColumns && [renderSection(data, true), renderSection(help)]}
           </Column>
         </Columns>
 

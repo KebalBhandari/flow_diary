@@ -1,3 +1,5 @@
+import { checkCount, code, text, uniqueNames } from "./importKit";
+
 const UNIT = 1e6;
 const KEPT = 6;
 const OPENING = [1, 2];
@@ -5,7 +7,6 @@ const EXPENSE = 3;
 const INCOME = 4;
 const TRANSFER = 5;
 const LIABILITY_GROUP = 2;
-const MAX_TRANSACTIONS = 50000;
 
 const ACCOUNT_TYPES = { 4: "cash", 5: "investment", 8: "credit", 16: "investment" };
 
@@ -19,23 +20,17 @@ export const BLUECOINS_TABLES = [
 ];
 export const BLUECOINS_REQUIRED = BLUECOINS_TABLES.slice(0, 2);
 
-const text = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
-const code = (v) => text(v).toUpperCase();
 const cents = (v) => Math.round(v * 100) / 100;
-const key = (name) => name.toLowerCase();
 
 const readAccounts = (tables, base) => {
   const groupOf = new Map(tables.ACCOUNTTYPETABLE.map((r) => [r.accountTypeTableID, r.accountingGroupID]));
-  const taken = new Set();
+  const unique = uniqueNames();
   const accounts = new Map();
   for (const r of tables.ACCOUNTSTABLE) {
     const original = text(r.accountName);
     if (!(r.accountsTableID > 0) || !r.accountTypeID || !original) continue;
-    let name = original;
-    for (let i = 2; taken.has(key(name)); i++) name = `${original} ${i}`;
-    taken.add(key(name));
     accounts.set(r.accountsTableID, {
-      name,
+      name: unique(original),
       type: ACCOUNT_TYPES[r.accountTypeID] || (groupOf.get(r.accountTypeID) === LIABILITY_GROUP ? "credit" : "checking"),
       currency: code(r.accountCurrency) || base,
       rate: Number(r.accountConversionRateNew) || null,
@@ -69,9 +64,7 @@ const pairLegs = (legs) => {
 };
 
 export const readBluecoins = (tables) => {
-  if (tables.TRANSACTIONSTABLE.length > MAX_TRANSACTIONS) {
-    throw new Error(`This backup has more than ${MAX_TRANSACTIONS.toLocaleString()} transactions, which is too many to import at once.`);
-  }
+  checkCount(tables.TRANSACTIONSTABLE);
   const base = baseCurrency(tables);
   if (!base) throw new Error("This backup does not say which currency it uses, so its amounts cannot be read.");
 

@@ -14,6 +14,7 @@ import { saveStatus } from "../components/SaveDialog";
 import { ChoiceDialog } from "../components/ChoiceDialog";
 import { queryClient } from "../config/queryClient";
 import { applyImport, pickImportFile, previewImport, shareSample } from "../services/importService";
+import { importSource } from "../utils/importSources";
 import { ACCOUNT_COLUMNS, TRANSACTION_COLUMNS } from "../utils/csvFormat";
 import { formatCurrency } from "../utils/formatters";
 import { balanceText } from "../utils/liability";
@@ -30,7 +31,8 @@ const names = (list) =>
     .map((x) => x.name)
     .join(", ") + (list.length > 5 ? ` and ${list.length - 5} more` : "");
 
-const ImportScreen = ({ navigation }) => {
+const ImportScreen = ({ navigation, route }) => {
+  const source = importSource(route.params?.source);
   const { currentTheme: theme } = useTheme();
   const s = useTabletType(getStyles(theme));
   const twoColumns = useTwoColumns();
@@ -58,7 +60,7 @@ const ImportScreen = ({ navigation }) => {
 
   const choose = () =>
     run("pick", async () => {
-      const picked = await pickImportFile();
+      const picked = await pickImportFile(source.id);
       if (!picked) return;
       setOptions({});
       setFile(picked);
@@ -98,7 +100,7 @@ const ImportScreen = ({ navigation }) => {
     }
     queryClient.invalidateQueries().catch(() => {});
     saveStatus.succeed({ title: "Import finished", body: summary(), hold: 1400 });
-    navigation.goBack();
+    navigation.popTo("ImportExport");
   };
 
   const mergedBalances = plan?.mergedBalances || [];
@@ -106,21 +108,52 @@ const ImportScreen = ({ navigation }) => {
   const money = (amount, x) => (hidden ? "••••" : formatCurrency(amount, x.currency, x.symbol));
   const firstLabel = twoColumns && { marginTop: 8 };
 
+  if (!plan && source.steps) {
+    return (
+      <View style={s.screen}>
+        <StackHeader title={source.name} onBack={() => navigation.goBack()} />
+        <ScrollView contentContainerStyle={s.content}>
+          <Columns>
+            <Column>
+              <GroupLabel style={{ marginTop: 8 }}>How to do it</GroupLabel>
+              <Group footer={source.best}>
+                {source.steps.map((step, i) => (
+                  <Row key={step} icon={`numeric-${i + 1}-circle-outline`} tone="moss" label={step} />
+                ))}
+              </Group>
+              <View style={s.actions}>
+                <Button label="Choose a file" icon="file-import-outline" onPress={choose} loading={busy === "pick"} disabled={!!busy} />
+                <Text style={[s.note, s.centered]}>{`Reads ${source.files}. You check everything before it is saved.`}</Text>
+              </View>
+            </Column>
+            <Column>
+              <GroupLabel style={firstLabel}>What is imported</GroupLabel>
+              <Group footer={source.csvOnly ? `A CSV file does not hold account balances. New accounts get the total of the transactions in it, and you can correct that by editing the account.` : undefined}>
+                <Row icon="check-circle-outline" tone="moss" label="Brought in" detail={source.brings || "Accounts, categories, income, expenses and transfers"} />
+                <Row icon="minus-circle-outline" label="Left out" detail={source.leaves} />
+              </Group>
+            </Column>
+          </Columns>
+        </ScrollView>
+      </View>
+    );
+  }
+
   if (!plan) {
     const columns = guide === "accounts" ? ACCOUNT_COLUMNS : TRANSACTION_COLUMNS;
     return (
       <View style={s.screen}>
-        <StackHeader title="Import" onBack={() => navigation.goBack()} />
+        <StackHeader title="Import a CSV file" onBack={() => navigation.goBack()} />
         <ScrollView contentContainerStyle={s.content}>
           <Columns>
             <Column>
               <GroupLabel style={{ marginTop: 8 }}>Your file</GroupLabel>
-              <Group footer="You see what will be added before anything is saved. Files exported from Flow Diary can be imported as they are. For Bluecoins, make a local backup there and choose its .fydb file.">
+              <Group footer="You see what will be added before anything is saved. Files exported from Flow Diary can be imported as they are.">
                 <Row
                   icon="file-import-outline"
                   tone="moss"
                   label="Choose a file"
-                  detail="CSV, or a Bluecoins backup (.fydb)"
+                  detail="CSV"
                   value={busy === "pick" ? "Reading" : null}
                   onPress={choose}
                   disabled={!!busy}
@@ -158,7 +191,6 @@ const ImportScreen = ({ navigation }) => {
   }
 
   const isAccounts = plan.kind === "accounts";
-  const fromBluecoins = file.source === "bluecoins";
   const total = plan.transactions.length + plan.accounts.length + changed;
   const match = plan.matches.find((m) => m.key === asking);
   const placeOf = (m) => (m.choice === "new" ? "New account" : m.choices.find((a) => a.id === m.choice)?.name || "Choose");
@@ -172,7 +204,7 @@ const ImportScreen = ({ navigation }) => {
           <Columns>
             <Column>
               <GroupLabel style={{ marginTop: 8 }}>{file.name || "Your file"}</GroupLabel>
-              <Group footer={fromBluecoins ? "Deleted transactions, reminders, budgets, labels and photos in the backup are not imported." : undefined}>
+              <Group footer={source.leaves ? `Not imported: ${source.leaves.charAt(0).toLowerCase()}${source.leaves.slice(1)}.` : undefined}>
                 {!isAccounts && <Row icon="swap-vertical" tone="moss" label="New transactions" value={plan.transactions.length.toLocaleString()} />}
                 {(isAccounts || plan.accounts.length > 0) && (
                   <Row icon="wallet-plus-outline" tone="moss" label="New accounts" detail={names(plan.accounts)} value={String(plan.accounts.length)} />
@@ -275,7 +307,7 @@ const ImportScreen = ({ navigation }) => {
               {plan.problems.length > 0 && (
                 <>
                   <GroupLabel style={firstLabel}>{`${count(plan.problems.length, "row")} left out`}</GroupLabel>
-                  <Group footer={`Fix these in ${fromBluecoins ? "Bluecoins, make a new backup" : "the file"} and import it again. What is already here will not be added twice.`}>
+                  <Group footer={`Fix these in ${source.steps ? `${source.name}, make a new file` : "the file"} and import it again. What is already here will not be added twice.`}>
                     {plan.problems.slice(0, 20).map((p) => (
                       <Row key={p.line} label={p.message} value={p.where ?? `Line ${p.line}`} />
                     ))}
@@ -319,6 +351,7 @@ const getStyles = (theme) =>
     content: { paddingTop: 8, paddingBottom: 48 },
     segmented: { marginHorizontal: PAGE_EDGE, marginBottom: 12 },
     note: { fontFamily: type.ui, fontSize: 13, lineHeight: 18, color: theme.colors.onSurfaceVariant, marginHorizontal: PAGE_EDGE + 4 },
+    centered: { textAlign: "center", marginTop: 4 },
     actions: { marginHorizontal: PAGE_EDGE, marginTop: 24, gap: 8 },
   });
 

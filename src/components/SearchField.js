@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { TextInput, Pressable, StyleSheet } from "react-native";
 import { Icon } from "react-native-paper";
-import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import useTheme from "../store/themeStore";
 import { useTabletType } from "../hooks/useLayout";
 import { type } from "../config/theme";
@@ -45,7 +45,7 @@ export const SearchField = ({ value, onChangeText, placeholder = "Search", style
         accessibilityLabel={placeholder}
       />
       {!!value && (
-        <Animated.View entering={FadeIn.duration(140)} exiting={FadeOut.duration(120)}>
+        <Animated.View entering={FadeIn.duration(140)}>
           <Pressable
             onPress={() => {
               onChangeText("");

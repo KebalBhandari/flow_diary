@@ -106,12 +106,6 @@ export const ART = {
   ),
 };
 
-export const AccountArt = ({ kind, color }) => (
-  <Svg style={StyleSheet.absoluteFill} viewBox="0 0 156 144" preserveAspectRatio="xMaxYMin slice" pointerEvents="none">
-    {(ART[kind] || ART.wallet)(color)}
-  </Svg>
-);
-
 export const AccountWatermark = ({ kind, color }) => (
   <Svg
     style={[StyleSheet.absoluteFill, { opacity: 0.55 }]}

@@ -56,10 +56,8 @@ export const getTransactionsSummary = async (userId, startDate, endDate) => {
 };
 
 export const getTransactionsByAccount = async (userId, accountId, active = true, options = {}) => {
-  const { transactions } = await Local.localGetTransactions(uid(userId), options);
-  return transactions.filter(
-    (t) => t.active === active && (t.accountId === accountId || t.toAccountId === accountId),
-  );
+  const { transactions } = await Local.localGetTransactions(uid(userId), { limit: 100000, ...options, accountId });
+  return transactions.filter((t) => t.active === active);
 };
 
 export const subscribeToTransactionsByAccount = noop;

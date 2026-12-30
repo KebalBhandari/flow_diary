@@ -23,7 +23,8 @@ import { useDialogWidth, useTabletType } from "../../hooks/useLayout";
 import { Column, Columns } from "../../components/ui";
 import useAuthStore from "../../store/authStore";
 import { useCategories } from "../../hooks/useCategories";
-import { formatCurrency } from "../../utils/formatters";
+import { formatFullCurrency } from "../../utils/formatters";
+import { categoryNameOf } from "../../utils/categoryTree";
 
 import { type } from "../../config/theme";
 import { appAlert } from "../../components/Dialog";
@@ -70,7 +71,7 @@ const PlannedPaymentDetailsScreen = () => {
   const categoryInfo = useMemo(() => {
     if (!payment?.category) return { name: "Unknown", icon: "shape" };
     return categories.find(cat => cat.id === payment.category) || {
-      name: payment.category,
+      name: categoryNameOf(categories, payment),
       icon: "shape",
     };
   }, [categories, payment?.category]);
@@ -80,7 +81,7 @@ const PlannedPaymentDetailsScreen = () => {
       icon: "cash-check",
       tone: "moss",
       title: "Record this payment now?",
-      body: `${payment.name} · ${formatCurrency(payment.amount, payment.currency, payment.symbol)}\nA transaction is added today${payment.paymentType === "Recurring" ? " and the next date moves forward" : ""}`,
+      body: `${payment.name} · ${formatFullCurrency(payment.amount, payment.currency, payment.symbol)}\nA transaction is added today${payment.paymentType === "Recurring" ? " and the next date moves forward" : ""}`,
       confirm: { label: "Record", icon: "check" },
       onConfirm: async () => {
             setLoading(true);
@@ -98,7 +99,7 @@ const PlannedPaymentDetailsScreen = () => {
 
               saveStatus.succeed({
                 title: "Payment recorded",
-                body: `${payment.name} · ${formatCurrency(payment.amount, payment.currency, payment.symbol)}`,
+                body: `${payment.name} · ${formatFullCurrency(payment.amount, payment.currency, payment.symbol)}`,
               });
               countForReview();
             } catch (error) {
@@ -129,6 +130,7 @@ const PlannedPaymentDetailsScreen = () => {
               setModalVisible(false);
               saveStatus.begin({ title: "Deleting payment" });
               await deletePlannedPayment(paymentId);
+              queryClient.invalidateQueries({ queryKey: ["plannedPayments"] });
               saveStatus.succeed({ title: "Payment deleted", body: payment?.name || "" });
               navigation.goBack();
             } catch (error) {
@@ -238,7 +240,7 @@ const PlannedPaymentDetailsScreen = () => {
               <View style={styles.amountContainer}>
                 <Text style={[styles.amount, { color: amountColor }]}>
                   {isIncome ? "+ " : "- "}
-                  {formatCurrency(payment.amount, payment.currency, payment.symbol)}
+                  {formatFullCurrency(payment.amount, payment.currency, payment.symbol)}
                 </Text>
               </View>
 
@@ -414,7 +416,7 @@ const PlannedPaymentDetailsScreen = () => {
                       styles.historyAmount,
                       { color: tx.type === 'income' ? theme.colors.success : theme.colors.error }
                     ]}>
-                      {tx.type === 'income' ? '+' : '-'} {formatCurrency(tx.amount, tx.currency, tx.symbol)}
+                      {tx.type === 'income' ? '+' : '-'} {formatFullCurrency(tx.amount, tx.currency, tx.symbol)}
                     </Text>
                   </View>
                 ))}

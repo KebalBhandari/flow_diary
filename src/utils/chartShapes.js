@@ -52,8 +52,17 @@ export const niceMax = (value) => {
   return [1, 2, 2.5, 5, 10].find((m) => m * power >= value * 0.9999) * power;
 };
 
+export const niceTicks = (low, high, parts = 3) => {
+  const span = high - low > 0 ? high - low : 1;
+  const power = 10 ** Math.floor(Math.log10(span / parts));
+  const step = [1, 2, 2.5, 5, 10].find((m) => m * power >= (span / parts) * 0.9999) * power;
+  const first = Math.floor(low / step + 1e-9);
+  const last = Math.max(first + 1, Math.ceil(high / step - 1e-9));
+  return Array.from({ length: last - first + 1 }, (_, i) => n((first + i) * step));
+};
+
 export const compactNumber = (v) => {
-  const [size, unit] = v >= 1e9 ? [1e9, "B"] : v >= 1e6 ? [1e6, "M"] : v >= 1e3 ? [1e3, "K"] : [1, ""];
+  const [size, unit] = v >= 999.5e9 ? [1e12, "T"] : v >= 999.5e6 ? [1e9, "B"] : v >= 999.5e3 ? [1e6, "M"] : v >= 999.5 ? [1e3, "K"] : [1, ""];
   const x = v / size;
   return `${x >= 100 || Number.isInteger(x) ? Math.round(x) : x.toFixed(1).replace(/\.0$/, "")}${unit}`;
 };

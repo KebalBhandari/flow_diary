@@ -2,7 +2,7 @@
   "expo": {
     "name": "Flow Diary",
     "slug": "Flow-Diary",
-    "version": "6.2.0",
+    "version": "6.3.0",
     "orientation": "portrait",
     "icon": "./assets/logo.png",
     "userInterfaceStyle": "dark",
@@ -17,7 +17,7 @@
       "supportsTablet": true
     },
     "android": {
-      "versionCode": 8,
+      "versionCode": 9,
       "allowBackup": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/logo.png",

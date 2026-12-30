@@ -4,7 +4,7 @@ import { Text } from "react-native-paper";
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop } from "react-native-svg";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { type } from "../config/theme";
-import { SLICE_COLORS, areaPath, barPath, barSlots, compactNumber, labelStep, linePath, linePoints, niceMax, ringPaths } from "../utils/chartShapes";
+import { SLICE_COLORS, areaPath, barPath, barSlots, compactNumber, labelStep, linePath, linePoints, niceMax, niceTicks, ringPaths } from "../utils/chartShapes";
 
 const HEIGHT = 150;
 
@@ -105,9 +105,156 @@ export const PaceChart = ({ pace, days, money, symbol, hidden, theme }) => {
   );
 };
 
+const WorthBar = ({ s, label, value, share, color, money }) => (
+  <View style={s.worthBar}>
+    <View style={s.worthBarHead}>
+      <Text style={s.small}>{label}</Text>
+      <Text style={s.worthValue}>{money(value)}</Text>
+    </View>
+    <View style={s.worthTrack}>{share > 0 && <View style={[s.worthFill, { width: `${Math.max(2, share * 100)}%`, backgroundColor: color }]} />}</View>
+  </View>
+);
+
+const WorthTile = ({ s, label, value, color, money }) => (
+  <View style={s.worthTile}>
+    <View style={s.keyItem}>
+      <View style={[s.keyLine, { backgroundColor: color }]} />
+      <Text style={s.small}>{label}</Text>
+    </View>
+    <Text style={s.worthValue} numberOfLines={1} adjustsFontSizeToFit>
+      {money(value)}
+    </Text>
+  </View>
+);
+
+const signedCompact = (v) => `${v < 0 ? "-" : ""}${compactNumber(Math.abs(v))}`;
+
+export const NetWorthChart = ({ points, first, at, onPick, unit, money, hidden, tiles = true, onlyNote, theme }) => {
+  const c = theme.colors;
+  const s = getStyles(theme);
+  const [own, setOwn] = useState(null);
+  const pick = onPick || setOwn;
+  const index = Math.min(at ?? own ?? points.length - 1, points.length - 1);
+  const point = points[index];
+  const before = points[index - 1] || first;
+  const change = before ? Math.round((point.net - before.net) * 100) / 100 : 0;
+  const palette = SLICE_COLORS[theme.isDark ? "dark" : "light"];
+  const colors = { net: palette[0], assets: palette[3], liabilities: palette[4] };
+  const largest = Math.max(point.assets, point.liabilities) || 1;
+  const owes = points.some((p) => p.liabilities > 0);
+  const lines = owes ? ["assets", "liabilities", "net"] : ["net"];
+  const ticks = niceTicks(Math.min(0, ...points.map((p) => p.net)), Math.max(...points.map((p) => Math.max(p.assets, p.liabilities))));
+  const min = ticks[0];
+  const max = ticks[ticks.length - 1];
+  const height = 180;
+  const gutter = hidden ? 8 : 44;
+  const y = (v) => height - 8 - ((v - min) / (max - min)) * (height - 16);
+  const xIn = (width) => (i) => gutter + (i / Math.max(1, points.length - 1)) * (width - gutter - 8);
+  const [width, setWidth] = useState(0);
+  const x = xIn(width);
+  const step = labelStep(points.length, points.length <= 7 ? 7 : 5);
+
+  return (
+    <View style={s.card}>
+      <Text style={s.quiet}>{`Net worth · ${point.title}`}</Text>
+      <Text style={s.figure} numberOfLines={1} adjustsFontSizeToFit>
+        {money(point.net)}
+      </Text>
+      {!!before && (
+        <Text style={s.quiet}>
+          {change ? <Text style={[s.worthChange, { color: change > 0 ? c.success : c.error }]}>{`${change > 0 ? "▲" : "▼"} ${money(Math.abs(change))}`}</Text> : "No change"}
+          {` from ${before.title === "Yesterday" ? "yesterday" : before.title === "Last week" ? "last week" : before.title}`}
+        </Text>
+      )}
+      {points.length > 1 ? (
+        <>
+          <View style={s.worthPlot} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+            <Plot
+              height={height}
+              onTouch={(t) => pick(Math.min(points.length - 1, Math.max(0, Math.round(((t * width - gutter) / Math.max(1, width - gutter - 8)) * (points.length - 1)))))}
+              label={`Net worth, assets and liabilities by ${unit}. ${point.title}: net worth ${money(point.net)}, assets ${money(point.assets)}, liabilities ${money(point.liabilities)}`}
+            >
+              {(w) => {
+                const px = xIn(w);
+                const path = (key) => points.map((p, i) => ({ x: px(i), y: y(p[key]) }));
+                return (
+                  <>
+                    <Defs>
+                      <LinearGradient id="worthFill" x1="0" y1="0" x2="0" y2="1">
+                        <Stop offset="0" stopColor={colors.net} stopOpacity={0.24} />
+                        <Stop offset="1" stopColor={colors.net} stopOpacity={0.02} />
+                      </LinearGradient>
+                    </Defs>
+                    {ticks.map((v) => (
+                      <Line key={v} x1={gutter} x2={w} y1={y(v)} y2={y(v)} stroke={v === 0 ? c.muted : c.outline} strokeWidth={v === 0 ? 1 : StyleSheet.hairlineWidth} />
+                    ))}
+                    <Path d={areaPath(path("net"), y(0))} fill="url(#worthFill)" />
+                    <Line x1={px(index)} x2={px(index)} y1={8} y2={height - 8} stroke={c.onSurfaceVariant} strokeWidth={1} opacity={0.4} />
+                    {lines.map((key) => (
+                      <Path key={key} d={linePath(path(key))} stroke={colors[key]} strokeWidth={key === "net" ? 3 : 2} strokeLinejoin="round" strokeLinecap="round" fill="none" />
+                    ))}
+                    {lines.map((key) => (
+                      <Circle key={key} cx={px(index)} cy={y(point[key])} r={key === "net" ? 5.5 : 4.5} fill={colors[key]} stroke={c.surface} strokeWidth={2} />
+                    ))}
+                  </>
+                );
+              }}
+            </Plot>
+            {!hidden &&
+              ticks.map((v) => (
+                <Text key={v} style={[s.worthTick, { top: y(v) - 8 }]} numberOfLines={1} maxFontSizeMultiplier={1.1} pointerEvents="none">
+                  {signedCompact(v)}
+                </Text>
+              ))}
+          </View>
+          <View style={s.names}>
+            {width > 0 &&
+              points.map((p, i) =>
+                (points.length - 1 - i) % step === 0 ? (
+                  <Text
+                    key={p.key}
+                    style={[s.small, s.name, i === index && { color: c.onSurface }, { left: Math.min(width - 48, Math.max(0, x(i) - 24)) }]}
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={1.2}
+                  >
+                    {p.label}
+                  </Text>
+                ) : null,
+              )}
+          </View>
+          {tiles ? (
+            <View style={s.worthTiles}>
+              <WorthTile s={s} label="Net worth" value={point.net} color={colors.net} money={money} />
+              <WorthTile s={s} label="Assets" value={point.assets} color={colors.assets} money={money} />
+              <WorthTile s={s} label="Liabilities" value={point.liabilities} color={colors.liabilities} money={money} />
+            </View>
+          ) : (
+            owes && (
+              <Key
+                s={s}
+                items={[
+                  { label: "Net worth", color: colors.net, line: true },
+                  { label: "Assets", color: colors.assets, line: true },
+                  { label: "Liabilities", color: colors.liabilities, line: true },
+                ]}
+              />
+            )
+          )}
+        </>
+      ) : (
+        <>
+          <WorthBar s={s} label="Assets" value={point.assets} share={hidden ? 0 : point.assets / largest} color={colors.assets} money={money} />
+          <WorthBar s={s} label="Liabilities" value={point.liabilities} share={hidden ? 0 : point.liabilities / largest} color={colors.liabilities} money={money} />
+          <Text style={[s.small, s.ringFooter]}>{onlyNote || `Your trend line starts with the next ${unit}.`}</Text>
+        </>
+      )}
+    </View>
+  );
+};
+
 const Names = ({ s, buckets }) => {
   const [width, setWidth] = useState(0);
-  const step = labelStep(buckets.length);
+  const step = labelStep(buckets.length, 7);
   return (
     <View style={s.names} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {width > 0 &&
@@ -127,7 +274,7 @@ export const SpendingBars = ({ buckets, unit, money, symbol, hidden, theme }) =>
   const s = getStyles(theme);
   const [picked, setPicked] = useState(null);
   const top = buckets.reduce((best, b, i) => (b.expense > buckets[best].expense ? i : best), 0);
-  const at = picked ?? top;
+  const at = Math.min(picked ?? top, buckets.length - 1);
   const average = buckets.reduce((n, b) => n + b.expense, 0) / buckets.length;
   const max = niceMax(buckets[top].expense);
   const base = HEIGHT - 2;
@@ -155,6 +302,68 @@ export const SpendingBars = ({ buckets, unit, money, symbol, hidden, theme }) =>
       </Plot>
       <Names s={s} buckets={buckets} />
       <Key s={s} items={[{ label: `Average ${unit}`, color: c.onSurfaceVariant, line: true }]} />
+    </View>
+  );
+};
+
+export const WeekBars = ({ days, money, hidden, theme }) => {
+  const c = theme.colors;
+  const s = getStyles(theme);
+  const [picked, setPicked] = useState(null);
+  const [width, setWidth] = useState(0);
+  const week = days.slice(-7);
+  const sum = (list) => list.reduce((total, d) => total + d.expense, 0);
+  const total = sum(week);
+  const before = sum(days.slice(0, -7));
+  const change = Math.round((total - before) * 100) / 100;
+  const at = picked ?? week.length - 1;
+  const highest = Math.max(...week.map((d) => d.expense)) || 1;
+  const base = HEIGHT - 2;
+  const heightOf = (v) => (v > 0 ? Math.max(4, (v / highest) * (base - 24)) : 0);
+  const compared = before > 0 ? (change ? `${money(Math.abs(change))} ${change > 0 ? "more" : "less"} than the 7 days before` : "Same as the 7 days before") : `${money(total / 7)} a day on average`;
+
+  return (
+    <View style={s.card}>
+      <Text style={s.quiet}>{picked === null ? "Spent in the last 7 days" : week[at].title}</Text>
+      <Text style={s.figure} numberOfLines={1} adjustsFontSizeToFit>
+        {money(picked === null ? total : week[at].expense)}
+      </Text>
+      <Text style={s.quiet}>{picked === null ? compared : `${money(total)} in the last 7 days`}</Text>
+      <View style={s.worthPlot} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        <Plot
+          onTouch={(t) => setPicked(Math.floor(t * week.length))}
+          label={`Spending by day. ${week.map((d) => `${d.title} ${money(d.expense)}`).join(", ")}`}
+        >
+          {(w) => (
+            <>
+              {barSlots(week.length, w).map((b, i) => (
+                <Path key={week[i].key} d={barPath(b.x, b.width, base, heightOf(week[i].expense))} fill={i === at ? c.primary : c.neutral[400]} />
+              ))}
+              <Line x1={0} x2={w} y1={base} y2={base} stroke={c.outline} strokeWidth={1} />
+            </>
+          )}
+        </Plot>
+        {!hidden &&
+          width > 0 &&
+          barSlots(week.length, width).map((b, i) => (
+            <Text
+              key={week[i].key}
+              style={[s.weekValue, { width: width / 7, left: (width / 7) * i, top: base - heightOf(week[i].expense) - 20 }, i === at && { color: c.onSurface }]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.1}
+              pointerEvents="none"
+            >
+              {compactNumber(week[i].expense)}
+            </Text>
+          ))}
+      </View>
+      <View style={s.weekNames}>
+        {week.map((d, i) => (
+          <Text key={d.key} style={[s.small, s.weekName, i === at && s.weekNameOn]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+            {i === week.length - 1 ? "Today" : d.label}
+          </Text>
+        ))}
+      </View>
     </View>
   );
 };
@@ -196,6 +405,57 @@ export const KeptBars = ({ buckets, money, theme }) => {
         items={[
           { label: "Kept, above the line", color: c.primary },
           { label: "Overspent, below it", color: c.expense },
+        ]}
+      />
+    </View>
+  );
+};
+
+export const FlowBars = ({ buckets, at, onPick, unit, money, symbol, hidden, theme }) => {
+  const c = theme.colors;
+  const s = getStyles(theme);
+  const palette = SLICE_COLORS[theme.isDark ? "dark" : "light"];
+  const colors = { income: palette[3], expense: palette[4] };
+  const b = buckets[at];
+  const left = Math.round((b.income - b.expense) * 100) / 100;
+  const max = niceMax(buckets.reduce((most, x) => Math.max(most, x.income, x.expense), 0));
+  const base = HEIGHT - 2;
+
+  return (
+    <View style={s.card}>
+      <Text style={s.quiet}>{b.title}</Text>
+      <Text style={s.figure} numberOfLines={1} adjustsFontSizeToFit>
+        {left ? `${money(Math.abs(left))} ${left > 0 ? "kept" : "overspent"}` : "Nothing kept or overspent"}
+      </Text>
+      <Text style={s.quiet}>{`In ${money(b.income)} · Out ${money(b.expense)}`}</Text>
+      <Scale s={s} max={max} symbol={symbol} hidden={hidden} />
+      <Plot onTouch={(t) => onPick(Math.floor(t * buckets.length))} label={`Money in and out by ${unit}. ${b.title}: in ${money(b.income)}, out ${money(b.expense)}`}>
+        {(width) => {
+          const slot = width / buckets.length;
+          const bar = Math.max(1, Math.min(16, (slot * 0.72 - 2) / 2));
+          return (
+            <>
+              <Grid width={width} height={base} color={c.outline} />
+              {buckets.map((x, i) => {
+                const center = slot * (i + 0.5);
+                return (
+                  <G key={x.key} opacity={i === at ? 1 : 0.5}>
+                    <Path d={barPath(center - bar - 1, bar, base, (x.income / max) * (base - 8))} fill={colors.income} />
+                    <Path d={barPath(center + 1, bar, base, (x.expense / max) * (base - 8))} fill={colors.expense} />
+                  </G>
+                );
+              })}
+              <Line x1={0} x2={width} y1={base} y2={base} stroke={c.muted} strokeWidth={1} />
+            </>
+          );
+        }}
+      </Plot>
+      <Names s={s} buckets={buckets} />
+      <Key
+        s={s}
+        items={[
+          { label: "Money in", color: colors.income },
+          { label: "Money out", color: colors.expense },
         ]}
       />
     </View>
@@ -401,6 +661,20 @@ const makeStyles = (theme) => {
     ringValue: { fontFamily: type.uiSemiBold, fontSize: 18, lineHeight: 22, color: c.onSurface },
     ringLabel: { fontFamily: type.ui, fontSize: 11, lineHeight: 14, color: c.onSurfaceVariant },
     ringFooter: { marginTop: 14 },
+    worthChange: { fontFamily: type.uiSemiBold },
+    worthPlot: { marginTop: 12 },
+    weekValue: { position: "absolute", fontFamily: type.mono, fontSize: 11, lineHeight: 16, textAlign: "center", color: c.onSurfaceVariant },
+    weekNames: { flexDirection: "row", marginTop: 8 },
+    weekName: { flex: 1, textAlign: "center" },
+    weekNameOn: { fontFamily: type.uiMedium, color: c.onSurface },
+    worthTick: { position: "absolute", left: 0, width: 40, fontFamily: type.mono, fontSize: 11, lineHeight: 16, color: c.onSurfaceVariant },
+    worthTiles: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 },
+    worthTile: { flexGrow: 1, flexBasis: 92, minWidth: 0, gap: 4, padding: 10, borderRadius: 12, backgroundColor: c.surfaceVariant },
+    worthValue: { fontFamily: type.uiSemiBold, fontSize: 14, lineHeight: 20, color: c.onSurface, fontVariant: ["tabular-nums"] },
+    worthBar: { marginTop: 14, gap: 6 },
+    worthBarHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
+    worthTrack: { height: 10, borderRadius: 5, overflow: "hidden", backgroundColor: c.surfaceVariant },
+    worthFill: { height: 10, borderRadius: 5 },
     slices: { flex: 1, minWidth: 0 },
     slice: { flexDirection: "row", gap: 10, paddingVertical: 8 },
     sliceNext: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.outline },

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { addBudget, getBudgetById, updateBudget } from '../services/budgetService';
 import useAuthStore from '../store/authStore';
+import { calculatePeriodEnd, calculatePeriodStart } from '../utils/budgetPeriod';
 
 export const useCreateBudget = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -164,66 +165,6 @@ export const useCreateBudgetSimple = () => {
     resetError,
     resetSuccess,
   };
-};
-
-export const calculatePeriodStart = (period) => {
-  const now = new Date();
-  switch (period) {
-    case 'WEEKLY':
-      const startOfWeek = new Date(now);
-      startOfWeek.setDate(now.getDate() - now.getDay());
-      startOfWeek.setHours(0, 0, 0, 0);
-      return startOfWeek.toISOString();
-    
-    case 'MONTHLY':
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      startOfMonth.setHours(0, 0, 0, 0);
-      return startOfMonth.toISOString();
-    
-    case 'YEARLY':
-      const startOfYear = new Date(now.getFullYear(), 0, 1);
-      startOfYear.setHours(0, 0, 0, 0);
-      return startOfYear.toISOString();
-    
-    case 'ONE_TIME':
-      const startOfDay = new Date(now);
-      startOfDay.setHours(0, 0, 0, 0);
-      return startOfDay.toISOString();
-    
-    default:
-      return now.toISOString();
-  }
-};
-
-export const calculatePeriodEnd = (period) => {
-  const now = new Date();
-  switch (period) {
-    case 'WEEKLY':
-      const endOfWeek = new Date(now);
-      endOfWeek.setDate(now.getDate() + (6 - now.getDay()));
-      endOfWeek.setHours(23, 59, 59, 999);
-      return endOfWeek.toISOString();
-    
-    case 'MONTHLY':
-      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-      endOfMonth.setHours(23, 59, 59, 999);
-      return endOfMonth.toISOString();
-    
-    case 'YEARLY':
-      const endOfYear = new Date(now.getFullYear(), 11, 31);
-      endOfYear.setHours(23, 59, 59, 999);
-      return endOfYear.toISOString();
-    
-    case 'ONE_TIME':
-      const farFuture = new Date(now.getFullYear() + 10, 11, 31);
-      farFuture.setHours(23, 59, 59, 999);
-      return farFuture.toISOString();
-    
-    default:
-      const defaultEnd = new Date(now);
-      defaultEnd.setFullYear(now.getFullYear() + 1);
-      return defaultEnd.toISOString();
-  }
 };
 
 export const useBudget = (budgetId, options = {}) => {

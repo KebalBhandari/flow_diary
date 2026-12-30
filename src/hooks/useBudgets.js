@@ -1,12 +1,12 @@
 import { useState, useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getActiveUserBudgets } from '../services/budgetService';
-import { useTransactions } from './useTransactions';
+import { useLedger } from './useLedger';
 import { useAccounts } from './useAccounts';
 import { useExchangeRates, convertCurrency } from '../utils/currencyConverter';
 
 export const useBudgets = () => {
-  const { transactions } = useTransactions();
+  const { transactions } = useLedger();
   const { accounts } = useAccounts();
   const { rates } = useExchangeRates();
   const [searchQuery, setSearchQuery] = useState('');

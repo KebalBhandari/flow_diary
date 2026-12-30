@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   StyleSheet,
@@ -28,6 +28,7 @@ import IconPicker from "../components/IconPicker";
 import { type } from "../config/theme";
 import { appAlert } from "../components/Dialog";
 import { SearchField } from "../components/SearchField";
+import { sameNameMessage } from "../utils/categoryTree";
 const CreateCategoryScreen = ({ navigation, route }) => {
   const { currentTheme: theme, isDarkMode } = useTheme();
   const { categories } = useCategories();
@@ -58,8 +59,9 @@ const CreateCategoryScreen = ({ navigation, route }) => {
   const styles = useTabletType(getStyles(theme, isDarkMode, insets));
 
   const parentCategories = useMemo(() => {
-    return categories.filter((cat) => !cat.parentId && cat.type === type);
-  }, [categories, type]);
+    if (editingCategory && categories.some((cat) => cat.parentId === editingCategory.id)) return [];
+    return categories.filter((cat) => !cat.parentId && cat.type === type && cat.id !== editingCategory?.id);
+  }, [categories, type, editingCategory]);
 
   const selectedParent = useMemo(() => {
     return categories.find((cat) => cat.id === parentId);
@@ -72,17 +74,17 @@ const CreateCategoryScreen = ({ navigation, route }) => {
     );
   }, [parentCategories, parentSearchQuery]);
 
-  const handleSave = useCallback(async () => {
+  const handleSave = () => {
+    if (isSaving) return;
     if (!name.trim()) {
       appAlert("Missing name", "Please enter a category name");
       return;
     }
-
-    proceedWithSave();
-  }, [name, editingCategory, userProfile]);
-
-  const proceedWithSave = useCallback(async () => {
-    if (isSaving) return;
+    const taken = sameNameMessage(categories, { name, type, editing: editingCategory });
+    if (taken) {
+      appAlert("Name already exists", taken);
+      return;
+    }
     setIsSaving(true);
 
     const categoryData = {
@@ -90,7 +92,7 @@ const CreateCategoryScreen = ({ navigation, route }) => {
       icon,
       type,
       parentId: parentId || null,
-      order: editingCategory?.order || categories.length,
+      order: editingCategory?.order ?? categories.length,
     };
 
     try {
@@ -125,18 +127,7 @@ const CreateCategoryScreen = ({ navigation, route }) => {
       setIsSaving(false);
       appAlert("Error", "An unexpected error occurred");
     }
-  }, [
-    name,
-    icon,
-    type,
-    parentId,
-    editingCategory,
-    categories,
-    isSaving,
-    createCategory,
-    updateCategory,
-    navigation,
-  ]);
+  };
 
   return (
     <KeyboardAvoidingView
@@ -452,6 +443,7 @@ const CreateCategoryScreen = ({ navigation, route }) => {
             ]}
             keyExtractor={(item) => item.id || "none"}
             contentContainerStyle={styles.pickerListContent}
+            keyboardShouldPersistTaps="handled"
             renderItem={({ item }) => {
               const isSelected = item.isNone ? !parentId : parentId === item.id;
               const isIncome = item.type === TRANSACTION_TYPES.INCOME;

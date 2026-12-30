@@ -23,9 +23,9 @@ export const ProfileIdentity = ({ onPress, avatarRef }) => {
       </View>
       <View style={s.text}>
         <Text style={s.name} numberOfLines={1}>
-          {name || "Your diary"}
+          {name ? `Hi, ${name}` : "Hi there"}
         </Text>
-        <Text style={s.date} numberOfLines={1}>
+        <Text style={s.date} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
           {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
         </Text>
       </View>
@@ -35,7 +35,7 @@ export const ProfileIdentity = ({ onPress, avatarRef }) => {
 
 const getStyles = (theme) =>
   StyleSheet.create({
-    identity: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 8, maxWidth: 280 },
+    identity: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 8, flexShrink: 1 },
     text: { flexShrink: 1 },
     name: { fontFamily: type.uiSemiBold, fontSize: 20, lineHeight: 26, color: theme.colors.onSurface },
     date: { fontFamily: type.ui, fontSize: 13, lineHeight: 18, color: theme.colors.onSurfaceVariant },

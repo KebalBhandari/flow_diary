@@ -5,6 +5,8 @@ import { Text, Icon } from "react-native-paper";
 import { useBudgets } from "../../hooks/useBudgets";
 import { useCategories } from "../../hooks/useCategories";
 import { formatCurrency, getCurrencySymbol } from "../../utils/formatters";
+import usePrivacyStore from "../../store/privacyStore";
+import { useShortAmounts } from "../../store/amountStore";
 import useTheme from "../../store/themeStore";
 import { useTabletType } from "../../hooks/useLayout";
 import { DashboardHeader } from "../../components/DashboardHeader";
@@ -30,10 +32,12 @@ const elapsedOf = (b) => {
 };
 
 const BudgetRow = ({ budget, categoryById, onPress, theme }) => {
+  useShortAmounts();
   const s = useTabletType(getStyles(theme));
   const c = theme.colors;
   const currency = budget.currency || "USD";
-  const money = (v) => formatCurrency(v, currency, getCurrencySymbol(currency));
+  const hidden = usePrivacyStore((st) => st.hideAmounts);
+  const money = (v) => (hidden ? `${getCurrencySymbol(currency)} ••••` : formatCurrency(v, currency, getCurrencySymbol(currency)));
 
   const allocated = Number(budget.allocatedAmount) || 0;
   const spent = Number(budget.spentAmount) || 0;

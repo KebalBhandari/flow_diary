@@ -19,7 +19,8 @@ import {
   Button,
 } from "react-native-paper";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { formatCurrency } from "../utils/formatters";
+import { formatFullCurrency } from "../utils/formatters";
+import { categoryNameOf } from "../utils/categoryTree";
 import AppLoader from "../components/AppLoader";
 import { saveStatus } from "../components/SaveDialog";
 import useTheme from "../store/themeStore";
@@ -157,10 +158,7 @@ export const TransactionDetailsScreen = ({ navigation, route }) => {
   };
 
   const getCategoryName = () => {
-    if (transaction?.categoryName) return transaction.categoryName;
-    if (!transaction?.category) return "Uncategorized";
-    const category = categories?.find(c => c.id === transaction.category);
-    return category?.name || transaction.category || "Uncategorized";
+    return categoryNameOf(categories, transaction);
   };
 
   const needsReference = !!transaction?.id && !transaction.reference;
@@ -356,7 +354,7 @@ export const TransactionDetailsScreen = ({ navigation, route }) => {
 
               <Text style={[styles.transactionAmount, { color: getAmountColor() }]}>
                 {getAmountSign()}
-                {formatCurrency(absoluteAmount, currency, symbol)}
+                {formatFullCurrency(absoluteAmount, currency, symbol)}
               </Text>
 
               <View style={styles.dateTimeRow}>
@@ -421,7 +419,7 @@ export const TransactionDetailsScreen = ({ navigation, route }) => {
                       style={[styles.transferAmount, { color: theme.colors.error }]}
                     >
                       -{" "}
-                      {formatCurrency(
+                      {formatFullCurrency(
                         transaction?.fromAmount || transaction?.amount || 0,
                         transaction?.currency,
                         transaction?.symbol
@@ -461,7 +459,7 @@ export const TransactionDetailsScreen = ({ navigation, route }) => {
                       ]}
                     >
                       +{" "}
-                      {formatCurrency(
+                      {formatFullCurrency(
                         transaction?.toAmount || 0,
                         transaction?.toCurrency,
                         transaction?.toSymbol

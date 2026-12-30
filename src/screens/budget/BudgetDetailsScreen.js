@@ -8,8 +8,9 @@ import { useRoute, useNavigation, useFocusEffect } from "@react-navigation/nativ
 
 import useTheme from "../../store/themeStore";
 import { useTabletType } from "../../hooks/useLayout";
-import { formatCurrency, getCurrencySymbol } from "../../utils/formatters";
-import { useDeleteBudget } from "../../hooks/useCreateBudget";
+import usePrivacyStore from "../../store/privacyStore";
+import { formatCurrency, getCurrencySymbol, shortParts, shortUnit } from "../../utils/formatters";
+import { useBudget, useDeleteBudget } from "../../hooks/useCreateBudget";
 import { useBudgetTransactions } from "../../hooks/useBudgetTransactions";
 import { useCategories } from "../../hooks/useCategories";
 import { useCountUp } from "../../hooks/useCountUp";
@@ -29,7 +30,8 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const shortDate = (d) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const amountOf = (t) => Math.abs(Number(t.convertedAmount ?? t.amount) || 0);
 
-const splitAmount = (value) => {
+const splitAmount = (value, short) => {
+  if (short) return shortParts(value, short);
   const [whole, cents] = Math.abs(value || 0)
     .toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     .split(".");
@@ -41,7 +43,10 @@ const BudgetDetailScreen = () => {
   const c = theme.colors;
   const styles = useTabletType(useMemo(() => getStyles(theme), [theme]));
   const navigation = useNavigation();
-  const { budget } = useRoute().params;
+  const { budget: opened } = useRoute().params;
+  const { data: latest } = useBudget(opened.id);
+  const budget = latest || opened;
+  const hidden = usePrivacyStore((st) => st.hideAmounts);
 
   const [refreshing, setRefreshing] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -60,7 +65,7 @@ const BudgetDetailScreen = () => {
 
   const currency = budget.currency || "USD";
   const symbol = getCurrencySymbol(currency);
-  const money = useCallback((v) => formatCurrency(v, currency, symbol), [currency, symbol]);
+  const money = useCallback((v) => (hidden ? `${symbol} ••••` : formatCurrency(v, currency, symbol)), [currency, symbol, hidden]);
 
   const period = useMemo(() => {
     const start = new Date(budget.periodStart);
@@ -168,7 +173,7 @@ const BudgetDetailScreen = () => {
   }, [used]);
   const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
   const shown = useCountUp(Math.abs(remaining));
-  const { whole, cents } = splitAmount(shown);
+  const { whole, cents } = splitAmount(shown, shortUnit(remaining));
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -214,7 +219,7 @@ const BudgetDetailScreen = () => {
 
   const insight = (() => {
     if (period.ended) {
-      return { icon: "calendar-check", tone: "neutral", text: `This period ended on ${shortDate(period.end)}. Edit the budget to start a new one` };
+      return { icon: "calendar-check", tone: "neutral", text: `This budget ended on ${shortDate(period.end)}` };
     }
     if (isOver) {
       return { icon: "alert-circle-outline", tone: "clay", text: `${money(spent - allocated)} over the limit, with ${period.daysLeft} day${period.daysLeft !== 1 ? "s" : ""} to go` };
@@ -284,8 +289,8 @@ const BudgetDetailScreen = () => {
               <View style={styles.amountRow} accessible accessibilityLabel={`${isOver ? "Over by" : "Left to spend"} ${money(Math.abs(remaining))}`}>
                 <Text style={styles.amountSymbol}>{symbol}</Text>
                 <Text style={[styles.amount, isOver && { color: c.panelOut }]} numberOfLines={1} adjustsFontSizeToFit>
-                  {whole}
-                  <Text style={styles.cents}>.{cents}</Text>
+                  {hidden ? "••••" : whole}
+                  {!hidden && <Text style={shortUnit(remaining) ? null : styles.cents}>.{cents}</Text>}
                 </Text>
               </View>
               <Text style={styles.heroSub}>
@@ -492,7 +497,7 @@ const BudgetDetailScreen = () => {
                         </View>
                         <View style={styles.txAmountCol}>
                           <Text style={styles.txAmount}>-{money(amountOf(t))}</Text>
-                          {foreign && (
+                          {foreign && !hidden && (
                             <Text style={styles.txForeign}>
                               {formatCurrency(Math.abs(t.originalAmount ?? t.amount), t.originalCurrency, getCurrencySymbol(t.originalCurrency))}
                             </Text>

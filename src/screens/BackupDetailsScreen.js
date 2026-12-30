@@ -8,6 +8,7 @@ import { type } from "../config/theme";
 import { PAGE_EDGE } from "../components/SectionHeader";
 import { Column, Columns, StackHeader, Group, GroupLabel, Row, Button } from "../components/ui";
 import { PasswordModal } from "../components/PasswordModal";
+import { usePinCheck } from "../components/PinModal";
 import { appAlert } from "../components/Dialog";
 import { queryClient } from "../config/queryClient";
 import { restoreBackup, inspectBackup } from "../services/exportService";
@@ -46,6 +47,7 @@ const BackupDetailsScreen = ({ navigation, route }) => {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(null);
   const [askPassword, setAskPassword] = useState(null);
+  const { askPin, pinModal } = usePinCheck("Restoring replaces everything on this phone.");
 
   const load = useCallback(() => {
     let cancelled = false;
@@ -96,8 +98,10 @@ const BackupDetailsScreen = ({ navigation, route }) => {
           text: "Replace",
           style: "destructive",
           onPress: async () => {
-            setBusy("restore");
+            setBusy("pin");
             try {
+              if (!(await askPin())) return;
+              setBusy("restore");
               const restored = await restoreBackup(envelope, pw);
               await queryClient.invalidateQueries();
               appAlert("Backup restored", `${restored.accounts || 0} accounts and ${restored.transactions || 0} transactions are back.`);
@@ -226,7 +230,7 @@ const BackupDetailsScreen = ({ navigation, route }) => {
           </Column>
           <Column>
             <GroupLabel style={twoColumns && { marginTop: 0 }}>Actions</GroupLabel>
-            <Group footer="Restoring asks for confirmation and replaces what is on this phone now. Make a new backup first if you might need today's records.">
+            <Group footer="Restoring asks for confirmation and your PIN, if you use one, and replaces what is on this phone now. Make a new backup first if you might need today's records.">
               <Row
                 icon="archive-arrow-up-outline"
                 tone="amber"
@@ -263,6 +267,7 @@ const BackupDetailsScreen = ({ navigation, route }) => {
         onCancel={() => setAskPassword(null)}
         onSubmit={onPassword}
       />
+      {pinModal}
     </View>
   );
 };

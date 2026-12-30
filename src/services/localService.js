@@ -6,6 +6,7 @@ import { describeChanges } from "../utils/activity";
 
 const ACCOUNT_FIELDS = {
     name: "name", currentBalance: "balance", currency: "currency", type: "type", icon: "icon", color: "colour", description: "note", favorite: "favourite",
+    creditLimit: "credit limit", statementDay: "statement day",
 };
 const TRANSACTION_FIELDS = {
     type: "type", amount: "amount", fromAmount: "amount", toAmount: "amount", category: "category", description: "description",
@@ -19,7 +20,7 @@ const PLANNED_FIELDS = {
     name: "name", amount: "amount", type: "type", category: "category", accountId: "account", date: "date", endDate: "end date",
     paymentType: "repeat", frequencyUnit: "repeat", frequencyValue: "repeat", description: "note", showInDashboard: "Home display", autoRecord: "auto record",
 };
-const CATEGORY_FIELDS = { name: "name", icon: "icon", color: "colour", type: "type" };
+const CATEGORY_FIELDS = { name: "name", icon: "icon", color: "colour", type: "type", parentId: "parent" };
 const TEMPLATE_FIELDS = { name: "name", amount: "amount", type: "type", category: "category", accountId: "account", description: "description" };
 
 const joined = (...parts) => parts.filter(Boolean).join(" · ");
@@ -81,8 +82,8 @@ export const localCreateAccount = async (userId, accountData, pin) => {
     };
 
     await db.runAsync(
-        `INSERT INTO accounts (id, userId, name, currency, symbol, currentBalance, description, icon, color, type, createdAt, updatedAt, active)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO accounts (id, userId, name, currency, symbol, currentBalance, description, icon, color, type, createdAt, updatedAt, active, creditLimit, statementDay)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
             newAccount.id,
             newAccount.userId,
@@ -96,7 +97,9 @@ export const localCreateAccount = async (userId, accountData, pin) => {
             newAccount.type,
             newAccount.createdAt,
             newAccount.updatedAt,
-            newAccount.active
+            newAccount.active,
+            newAccount.creditLimit ?? null,
+            newAccount.statementDay ?? null
         ]
     );
 
@@ -198,7 +201,7 @@ export const localGetAccount = async (accountId, pin) => {
 export const localGetTransactions = async (userId, options = {}, pin) => {
     const db = await getInitializedDB();
 
-    const columns = options.light ? "id, type, amount, currency, accountId, category, description, date, active" : "*";
+    const columns = options.light ? "id, type, amount, fromAmount, toAmount, convertedAmount, currency, accountId, toAccountId, category, description, date, active" : "*";
     let query = `SELECT ${columns} FROM transactions WHERE userId = ? AND active = 1`;
     const params = [userId];
 
@@ -209,6 +212,10 @@ export const localGetTransactions = async (userId, options = {}, pin) => {
     if (options.category) {
         query += " AND category = ?";
         params.push(options.category);
+    }
+    if (options.accountId) {
+        query += " AND (accountId = ? OR toAccountId = ?)";
+        params.push(options.accountId, options.accountId);
     }
     if (options.plannedPaymentId) {
         query += " AND plannedPaymentId = ?";
@@ -475,10 +482,10 @@ export const localCreateCategory = async (userId, categoryData, pin) => {
     const now = new Date().toISOString();
 
     await db.runAsync(
-        `INSERT INTO categories (id, userId, name, type, icon, color, isDefault, defaultKey, createdAt, updatedAt, "order")
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [newId, userId, categoryData.name, categoryData.type, categoryData.icon, categoryData.color,
-            categoryData.isDefault ? 1 : 0, categoryData.defaultKey || null, now, now, categoryData.order || 0]
+        `INSERT INTO categories (id, userId, name, type, icon, color, isDefault, defaultKey, createdAt, updatedAt, "order", parentId)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [newId, userId, categoryData.name, categoryData.type, categoryData.icon, categoryData.color ?? null,
+            categoryData.isDefault ? 1 : 0, categoryData.defaultKey || null, now, now, categoryData.order || 0, categoryData.parentId || null]
     );
 
     if (!categoryData.isDefault) await logActivity({ kind: "category", action: "add", title: "Category created", detail: categoryData.name, refId: newId });
@@ -552,7 +559,7 @@ export const localUpdateTemplate = async (templateId, updates, pin) => {
     const now = new Date().toISOString();
     const fields = ["updatedAt = ?"];
     const values = [now];
-    Object.keys(updates).forEach(key => { if (key !== 'id') { fields.push(`${key} = ?`); values.push(updates[key]); } });
+    Object.keys(TEMPLATE_FIELDS).forEach((key) => { if (updates[key] !== undefined) { fields.push(`${key} = ?`); values.push(updates[key]); } });
     values.push(templateId);
     const before = await rowById(db, "templates", templateId);
     await db.runAsync(`UPDATE templates SET ${fields.join(", ")} WHERE id = ?`, values);

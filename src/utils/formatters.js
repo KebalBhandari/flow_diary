@@ -1,3 +1,4 @@
+import useAmountStore from "../store/amountStore";
 import { convertCurrency, CURRENCY_OPTIONS } from "./currencyConverter";
 export const formatDate = (date, format = "short") => {
   if (!date) return "";
@@ -112,8 +113,8 @@ export const getCurrencySymbol = (currencyCode) => {
 };
 
 
-export const formatCurrency = (amount, currency, symbol) => {
-  const isNegative = amount < 0;
+export const formatFullCurrency = (amount, currency, symbol) => {
+  const isNegative = Math.round(amount * 100) < 0;
   const absoluteAmount = Math.abs(amount);
   const formattedAmount = absoluteAmount.toLocaleString("en-US", {
     minimumFractionDigits: 2,
@@ -125,6 +126,26 @@ export const formatCurrency = (amount, currency, symbol) => {
   }
 
   return `${isNegative ? "-" : ""}${symbol} ${formattedAmount}`;
+};
+
+export const shortUnit = (amount) => {
+  if (!useAmountStore.getState().shortAmounts) return null;
+  const size = Math.abs(amount);
+  if (size >= 999999950000) return { size: 1e12, unit: "T" };
+  if (size >= 999999950) return { size: 1e9, unit: "B" };
+  return size >= 999999.995 ? { size: 1e6, unit: "M" } : null;
+};
+
+export const shortParts = (amount, { size, unit }) => {
+  const [whole, decimals] = (Math.abs(amount || 0) / size).toFixed(4).split(".");
+  return { whole, cents: `${decimals.replace(/0{1,2}$/, "")}${unit}` };
+};
+
+export const formatCurrency = (amount, currency, symbol) => {
+  const short = shortUnit(amount);
+  if (!short) return formatFullCurrency(amount, currency, symbol);
+  const { whole, cents } = shortParts(amount, short);
+  return `${amount < 0 ? "-" : ""}${symbol || "$"} ${whole}.${cents}`;
 };
 
 export const formatCurrencyAdvanced = (

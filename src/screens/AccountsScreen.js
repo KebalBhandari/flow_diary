@@ -165,14 +165,21 @@ const AccountScreen = ({ navigation, route }) => {
   const AccountItem = ({ item, index }) => (
     <View style={[styles.cardWrap, columns === 2 && (index % 2 ? styles.cardRight : styles.cardLeft)]}>
     <TouchableOpacity
-      style={styles.accountCard}
+      style={[
+        styles.accountCard,
+        columns === 1 && styles.accountRow,
+        columns === 1 && index === 0 && styles.accountRowFirst,
+        columns === 1 && index === accounts.length - 1 && styles.accountRowLast,
+      ]}
       onPress={() => handleAccountPress(item)}
       activeOpacity={0.7}
     >
-      <AccountWatermark
-        kind={item.type}
-        color={item.type === "credit" ? theme.colors.onSurfaceVariant : theme.colors.primary}
-      />
+      {columns === 2 && (
+        <AccountWatermark
+          kind={item.type}
+          color={item.type === "credit" ? theme.colors.onSurfaceVariant : theme.colors.primary}
+        />
+      )}
       <View style={styles.accountCardContent}>
         <View style={styles.accountLeft}>
           <View
@@ -192,27 +199,15 @@ const AccountScreen = ({ navigation, route }) => {
               {item.name}
             </Text>
             <Text style={styles.accountType}>
-              {accountTypeName(item.type)}
+              {accountTypeName(item.type)} · {item.currency}
             </Text>
           </View>
         </View>
 
         <View style={styles.accountRight}>
-          <Text style={styles.accountAmount}>
+          <Text style={styles.accountAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
             {hidden ? `${item.symbol || item.currency} ••••` : balanceText(item)}
           </Text>
-          <View
-            style={[
-              styles.currencyChip,
-              { backgroundColor: theme.colors.surfaceVariant },
-            ]}
-          >
-            <Text
-              style={[styles.currencyText, { color: theme.colors.onSurface }]}
-            >
-              {item.currency}
-            </Text>
-          </View>
         </View>
       </View>
 
@@ -255,24 +250,12 @@ const AccountScreen = ({ navigation, route }) => {
               <Text style={styles.balanceLabel}>You have</Text>
               <Text style={styles.splitAmount}>{mainMoney(total + owed)}</Text>
             </View>
-            <View style={styles.splitItem}>
+            <View style={[styles.splitItem, styles.splitRight]}>
               <Text style={styles.balanceLabel}>You owe on cards</Text>
               <Text style={[styles.splitAmount, { color: theme.colors.error }]}>{mainMoney(owed)}</Text>
             </View>
           </View>
         )}
-        <View style={styles.balanceFooter}>
-          <View style={styles.accountCountBadge}>
-            <MaterialCommunityIcons
-              name="bank"
-              size={14}
-              color={theme.colors.onSurfaceVariant}
-            />
-            <Text style={styles.accountCountText}>
-              {accounts.length} {accounts.length === 1 ? "Account" : "Accounts"}
-            </Text>
-          </View>
-        </View>
       </View>
 
       <View style={styles.sectionHeader}>
@@ -418,39 +401,21 @@ const getStyles = (theme) =>
       fontSize: 32,
       fontFamily: type.uiMedium,
       color: theme.colors.onSurface,
-      marginBottom: 12,
     },
     splitRow: {
       flexDirection: "row",
       gap: 16,
-      marginBottom: 16,
+      marginTop: 16,
     },
     splitItem: {
       flex: 1,
     },
+    splitRight: { alignItems: "flex-end" },
     splitAmount: {
       fontSize: 16,
       fontFamily: type.uiMedium,
       color: theme.colors.onSurface,
       marginTop: 4,
-    },
-    balanceFooter: {
-      flexDirection: "row",
-      alignItems: "center",
-    },
-    accountCountBadge: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      backgroundColor: theme.colors.surfaceVariant,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      borderRadius: 20,
-    },
-    accountCountText: {
-      fontSize: 12,
-      fontFamily: type.uiMedium,
-      color: theme.colors.onSurfaceVariant,
     },
 
     sectionHeader: {
@@ -468,18 +433,22 @@ const getStyles = (theme) =>
       color: theme.colors.onSurfaceVariant,
     },
 
-    cardLeft: { width: "50%", marginHorizontal: 0, paddingLeft: 16, paddingRight: 6 },
-    cardRight: { width: "50%", marginHorizontal: 0, paddingLeft: 6, paddingRight: 16 },
+    cardLeft: { width: "50%", marginBottom: 8, marginHorizontal: 0, paddingLeft: 16, paddingRight: 6 },
+    cardRight: { width: "50%", marginBottom: 8, marginHorizontal: 0, paddingLeft: 6, paddingRight: 16 },
     accountCard: {
       overflow: "hidden",
       flexDirection: "row",
       alignItems: "center",
-      padding: 16,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
       backgroundColor: theme.colors.surface,
       borderRadius: 16,
       borderWidth: 1,
       borderColor: theme.colors.outline + "20",
     },
+    accountRow: { borderRadius: 0, borderWidth: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.outline },
+    accountRowFirst: { borderTopLeftRadius: 16, borderTopRightRadius: 16 },
+    accountRowLast: { borderBottomLeftRadius: 16, borderBottomRightRadius: 16, borderBottomWidth: 0 },
     accountCardContent: {
       flex: 1,
       flexDirection: "row",
@@ -492,8 +461,8 @@ const getStyles = (theme) =>
       flex: 1,
     },
     accountIconContainer: {
-      width: 44,
-      height: 44,
+      width: 36,
+      height: 36,
       borderRadius: 12,
       justifyContent: "center",
       alignItems: "center",
@@ -514,29 +483,20 @@ const getStyles = (theme) =>
       fontFamily: type.uiMedium,
     },
     accountRight: {
+      maxWidth: "48%",
+      marginLeft: 12,
       alignItems: "flex-end",
     },
     accountAmount: {
       fontSize: 15,
       fontFamily: type.uiMedium,
       color: theme.colors.onSurface,
-      marginBottom: 4,
-    },
-    currencyChip: {
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      borderRadius: 6,
-    },
-    currencyText: {
-      fontSize: 10,
-      fontFamily: type.uiMedium,
     },
     arrowIcon: {
       marginLeft: 8,
     },
     cardWrap: {
       marginHorizontal: 16,
-      marginBottom: 12,
     },
 
     emptyContainer: {

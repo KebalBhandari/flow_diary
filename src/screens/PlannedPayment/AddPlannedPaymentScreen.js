@@ -27,7 +27,7 @@ import { useCategories } from "../../hooks/useCategories";
 import { TRANSACTION_TYPES } from "../../config/constants";
 import AppLoader from "../../components/AppLoader";
 import { saveStatus } from "../../components/SaveDialog";
-import { formatCurrency } from "../../utils/formatters";
+import { formatFullCurrency } from "../../utils/formatters";
 import DatePickerModal from "../../components/DatePickerModal";
 import CategoryPicker from "../../components/CategoryPicker";
 
@@ -128,11 +128,11 @@ const AddPlannedPaymentScreen = ({ navigation, route }) => {
 
   const validateForm = () => {
     const newErrors = {};
-    if (!amount.trim()) newErrors.amount = "Please enter a valid amount";
+    if (!(parseFloat(amount) > 0)) newErrors.amount = "Please enter a valid amount";
     if (!paymentName.trim())
       newErrors.paymentName = "Please enter a payment name";
     if (!category) newErrors.category = "Please select a category";
-    if (!accountId) newErrors.accountId = "Please select an account";
+    if (!selectedAccount) newErrors.accountId = "Please select an account";
     if (
       paymentType === "Recurring" &&
       (!frequencyValue || parseInt(frequencyValue) <= 0)
@@ -147,7 +147,7 @@ const AddPlannedPaymentScreen = ({ navigation, route }) => {
     if (!validateForm()) return;
 
     const account = accounts.find((acc) => acc.id === accountId);
-    const money = account ? formatCurrency(parseFloat(amount) || 0, account.currency, account.symbol) : "";
+    const money = account ? formatFullCurrency(parseFloat(amount) || 0, account.currency, account.symbol) : "";
     saveStatus.confirm({
       icon: "calendar-clock",
       title: isEditing ? "Save changes?" : "Plan this payment?",

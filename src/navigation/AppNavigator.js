@@ -13,6 +13,10 @@ import ExportScreen from "../screens/ExportScreen";
 import ImportScreen from "../screens/ImportScreen";
 import ActivityScreen from "../screens/ActivityScreen";
 import AnalyticsScreen from "../screens/AnalyticsScreen";
+import BalanceSheetScreen from "../screens/BalanceSheetScreen";
+import HomeLayoutScreen from "../screens/HomeLayoutScreen";
+import ShortcutsScreen from "../screens/ShortcutsScreen";
+import NotificationSettingsScreen from "../screens/NotificationSettingsScreen";
 import AboutScreen from "../screens/AboutScreen";
 import DisclaimerScreen from "../screens/DisclaimerScreen";
 import WidgetSettingsScreen from "../screens/WidgetSettingsScreen";
@@ -219,6 +223,10 @@ const AppStack = () => {
       <Stack.Screen name="ImportSources" component={ImportSourcesScreen} options={{ headerShown: false }} />
       <Stack.Screen name="BackupRecovery" component={BackupRecoveryScreen} options={{ headerShown: false }} />
       <Stack.Screen name="AnalyticsScreen" component={AnalyticsScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="BalanceSheetScreen" component={BalanceSheetScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="HomeLayoutScreen" component={HomeLayoutScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ShortcutsScreen" component={ShortcutsScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ActivityScreen" component={ActivityScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ExportScreen" component={ExportScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ImportScreen" component={ImportScreen} options={{ headerShown: false }} />

@@ -7,27 +7,24 @@ import { measureAvatarTarget, measureNode } from "../utils/morphTarget";
 import useTheme from "../store/themeStore";
 import { useLayout } from "../hooks/useLayout";
 import useAuthStore from "../store/authStore";
-import { type } from "../config/theme";
 import { PinPad } from "../components/PinPad";
+import { lockStyles, waitLabel } from "../components/lockStyles";
 import { Button } from "../components/ui";
 import { BrandMark, BrandName } from "../components/BrandMark";
 import { PageCorners } from "../components/CardArt";
 import { ProfileAvatar } from "../components/ProfileAvatar";
-import { FRAME, FRAME_AVATAR, Outline } from "../components/AvatarFrame";
+import { FRAME_AVATAR, Outline } from "../components/AvatarFrame";
 import { showDialog } from "../components/Dialog";
 import { verifyPin, lockoutRemainingMs, readLockout, getBiometricSupport, authenticateWithBiometrics } from "../services/securityService";
 
 const UNLOCK_MS = 320;
-const waitLabel = (ms) => {
-  const seconds = Math.ceil(ms / 1000);
-  return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-};
+const STALE_MS = 2000;
 
 const Logo = memo(BrandMark);
 
 const LockScreen = ({ onForgot, show = true }) => {
   const { currentTheme: theme } = useTheme();
-  const s = getStyles(theme);
+  const s = lockStyles(theme);
   const { isLandscape, isTablet, height } = useLayout();
   const short = !isTablet && height < 720;
   const c = theme.colors;
@@ -56,6 +53,7 @@ const LockScreen = ({ onForgot, show = true }) => {
   const playUnlock = useCallback(async () => {
     if (leaving.current) return;
     leaving.current = true;
+    const started = Date.now();
     setUnlocking(true);
     const [from, to] = await Promise.all([measureNode(avatarRef.current), measureAvatarTarget()]);
     if (from && to) {
@@ -67,7 +65,14 @@ const LockScreen = ({ onForgot, show = true }) => {
     p.value = withTiming(1, { duration: UNLOCK_MS, easing: Easing.bezier(0.2, 0, 0, 1) });
     // A timer, not the animation's callback: an interrupted animation would leave the app locked
     // with a keypad that no longer answers.
-    setTimeout(unlock, UNLOCK_MS + 20);
+    setTimeout(() => {
+      const late = Date.now() - started;
+      if (late >= 0 && late < STALE_MS) return unlock();
+      leaving.current = false;
+      p.value = 0;
+      setPin("");
+      setUnlocking(false);
+    }, UNLOCK_MS + 20);
   }, [unlock]);
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: interpolate(p.value, [0.3, 0.95], [1, 0], "clamp") }));
@@ -222,45 +227,5 @@ const LockScreen = ({ onForgot, show = true }) => {
     </View>
   );
 };
-
-const getStyles = (theme) =>
-  StyleSheet.create({
-    screen: {
-      flex: 1,
-    },
-    content: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingBottom: 16,
-    },
-    contentSide: { flexDirection: "row", gap: 64, paddingHorizontal: 48 },
-    headSide: { flexShrink: 1, width: 300, marginBottom: 0 },
-    head: {
-      alignItems: "center",
-      marginBottom: 28,
-      paddingHorizontal: 24,
-    },
-    brandRow: {
-      paddingTop: 16,
-      paddingHorizontal: 24,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-    },
-    frame: { width: FRAME, height: FRAME, alignItems: "center", justifyContent: "center" },
-    name: { fontFamily: type.ui, fontSize: 14, lineHeight: 20, marginTop: 16, color: theme.colors.onSurfaceVariant },
-    title: {
-      marginTop: 4,
-      fontFamily: type.uiMedium,
-      fontSize: 22,
-      lineHeight: 28,
-      color: theme.colors.onSurface,
-      textAlign: "center",
-    },
-    forgot: {
-      marginTop: 12,
-    },
-  });
 
 export default LockScreen;

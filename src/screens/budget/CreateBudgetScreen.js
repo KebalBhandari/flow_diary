@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { AppModal } from "../../components/AppModal";
 import { Text, Switch, Checkbox } from "react-native-paper";
-import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import useTheme from "../../store/themeStore";
 import { usePickerGutter, useTabletType } from "../../hooks/useLayout";
@@ -30,7 +30,8 @@ import {
   useBudget,
 } from "../../hooks/useCreateBudget";
 import { useCategories } from "../../hooks/useCategories";
-import { getCurrencySymbol, formatCurrency } from "../../utils/formatters";
+import { getCurrencySymbol, formatFullCurrency } from "../../utils/formatters";
+import { calculatePeriodEnd, calculatePeriodStart } from "../../utils/budgetPeriod";
 import AppLoader from "../../components/AppLoader";
 import { saveStatus } from "../../components/SaveDialog";
 import BackButton from "../../components/BackButton";
@@ -38,6 +39,8 @@ import BackButton from "../../components/BackButton";
 import { type } from "../../config/theme";
 import { appAlert } from "../../components/Dialog";
 import { SearchField } from "../../components/SearchField";
+import { CategoryBranch } from "../../components/CategoryBranch";
+import { nestCategories } from "../../utils/categoryTree";
 const BUDGET_PERIODS = [
   { label: "Monthly", value: "MONTHLY", icon: "calendar-month" },
   { label: "Weekly", value: "WEEKLY", icon: "calendar-week" },
@@ -70,8 +73,13 @@ const CreateBudgetScreen = ({ navigation, route }) => {
   const [categorySearchText, setCategorySearchText] = useState("");
   const [openSections, setOpenSections] = useState({ [TRANSACTION_TYPES.EXPENSE]: true });
   const toggleSection = (t) => setOpenSections((o) => ({ ...o, [t]: !o[t] }));
-  const toggleCategory = (id) =>
-    setSelectedCategories((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const toggleCategory = (id) => {
+    const family = [id, ...categories.filter((x) => x.parentId === id).map((x) => x.id)];
+    setSelectedCategories((prev) => {
+      const others = prev.filter((x) => !family.includes(x));
+      return prev.includes(id) ? others : [...others, ...family];
+    });
+  };
   const [accountSearchText, setAccountSearchText] = useState("");
 
   const { data: existingBudget, isLoading: isBudgetLoading } = useBudget(
@@ -153,7 +161,7 @@ const CreateBudgetScreen = ({ navigation, route }) => {
     saveStatus.confirm({
       icon: "chart-donut",
       title: isEditing ? "Save changes?" : "Create this budget?",
-      body: `${budgetName.trim()} · ${formatCurrency(parseFloat(allocatedAmount) || 0, baseCurrency, getCurrencySymbol(baseCurrency))}\n${getPeriodLabel() || period}`,
+      body: `${budgetName.trim()} · ${formatFullCurrency(parseFloat(allocatedAmount) || 0, baseCurrency, getCurrencySymbol(baseCurrency))}\n${getPeriodLabel() || period}`,
       confirm: { label: isEditing ? "Save" : "Create", icon: "check" },
       onConfirm: proceedWithSaveBudget,
     });
@@ -172,6 +180,7 @@ const CreateBudgetScreen = ({ navigation, route }) => {
       enable75PercentAlert,
       currency: baseCurrency,
       active: true,
+      ...(isEditing && period !== existingBudget?.period && { periodStart: calculatePeriodStart(period), periodEnd: calculatePeriodEnd(period) }),
     };
 
     if (isEditing) {
@@ -641,10 +650,11 @@ const CreateBudgetScreen = ({ navigation, route }) => {
           <SearchField value={categorySearchText} onChangeText={setCategorySearchText} placeholder="Search categories" style={{ marginHorizontal: 16, marginTop: 16, marginBottom: 8 }} />
 
           <FlatList
+            keyboardShouldPersistTaps="handled"
             data={groupedCategories}
             keyExtractor={(item) => item.type}
             renderItem={({ item: section }) => (
-              <Animated.View style={styles.section} layout={LinearTransition.duration(200)}>
+              <View style={styles.section}>
                 <Pressable
                   style={styles.sectionHeader}
                   onPress={() => toggleSection(section.type)}
@@ -689,15 +699,18 @@ const CreateBudgetScreen = ({ navigation, route }) => {
                   </Animated.View>
                 </Pressable>
                 {isOpen(section.type) && (
-                <Animated.View style={styles.categoryGrid} entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
-                  {section.data.map((category) => {
+                <Animated.View style={styles.categoryGrid} entering={FadeIn.duration(180)}>
+                  {nestCategories(section.data).map(({ category, nested, last }) => {
+                    const parent = !nested && category.parentId && categories.find((x) => x.id === category.parentId);
                     const isSelected = selectedCategories.includes(category.id);
                     const isIncome = category.type === TRANSACTION_TYPES.INCOME;
                     return (
+                      <CategoryBranch key={category.id} nested={nested} last={last}>
                       <TouchableOpacity
-                        key={category.id}
                         style={[
                           styles.categoryItem,
+                          styles.categoryItemListed,
+                          nested && styles.categoryItemNested,
                           isSelected && styles.categoryItemSelected,
                         ]}
                         onPress={() => toggleCategory(category.id)}
@@ -705,6 +718,7 @@ const CreateBudgetScreen = ({ navigation, route }) => {
                         <View
                           style={[
                             styles.categoryIcon,
+                            nested && styles.categoryIconNested,
                             {
                               backgroundColor: isIncome
                                 ? theme.colors.successContainer
@@ -714,7 +728,7 @@ const CreateBudgetScreen = ({ navigation, route }) => {
                         >
                           <MaterialCommunityIcons
                             name={category.icon || "shape"}
-                            size={22}
+                            size={nested ? 18 : 22}
                             color={
                               isIncome
                                 ? theme.colors.success
@@ -731,6 +745,7 @@ const CreateBudgetScreen = ({ navigation, route }) => {
                           >
                             {category.name}
                           </Text>
+                          {!!parent && <Text style={styles.categorySubtext}>{`In ${parent.name}`}</Text>}
                         </View>
                         <View style={styles.checkboxContainer}>
                           <Checkbox
@@ -740,11 +755,12 @@ const CreateBudgetScreen = ({ navigation, route }) => {
                           />
                         </View>
                       </TouchableOpacity>
+                      </CategoryBranch>
                     );
                   })}
                 </Animated.View>
                 )}
-              </Animated.View>
+              </View>
             )}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
@@ -833,6 +849,7 @@ const CreateBudgetScreen = ({ navigation, route }) => {
           <SearchField value={accountSearchText} onChangeText={setAccountSearchText} placeholder="Search accounts" style={{ marginHorizontal: 16, marginTop: 16, marginBottom: 8 }} />
 
           <FlatList
+            keyboardShouldPersistTaps="handled"
             data={filteredAccounts}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => {
@@ -1287,6 +1304,12 @@ const getStyles = (theme) =>
       borderWidth: 1,
       borderColor: theme.colors.outline + "20",
     },
+    categoryItemListed: {
+      marginBottom: 0,
+    },
+    categoryItemNested: {
+      paddingVertical: 6,
+    },
     categoryItemSelected: {
       backgroundColor: theme.colors.primaryContainer + "20",
       borderColor: theme.colors.primary,
@@ -1297,6 +1320,16 @@ const getStyles = (theme) =>
       borderRadius: 12,
       justifyContent: "center",
       alignItems: "center",
+    },
+    categoryIconNested: {
+      width: 36,
+      height: 36,
+      borderRadius: 10,
+    },
+    categorySubtext: {
+      fontSize: 11,
+      color: theme.colors.onSurfaceVariant,
+      marginTop: 2,
     },
     categoryInfo: {
       flex: 1,

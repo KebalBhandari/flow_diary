@@ -118,6 +118,7 @@ export const useUpdateTransaction = () => {
       queryClient.invalidateQueries({ queryKey: ["transaction", transactionId] });
       queryClient.invalidateQueries({ queryKey: ["transactions", user?.uid] });
       queryClient.invalidateQueries({ queryKey: ["accounts", user?.uid] });
+      queryClient.invalidateQueries({ queryKey: ["account"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard", user?.uid] });
     },
   });
@@ -139,6 +140,7 @@ export const useDeleteTransaction = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transactions", user?.uid] });
       queryClient.invalidateQueries({ queryKey: ["accounts", user?.uid] });
+      queryClient.invalidateQueries({ queryKey: ["account"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard", user?.uid] });
     },
   });

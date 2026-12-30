@@ -4,7 +4,11 @@ import { useAccounts } from './useAccounts';
 import { useExchangeRates, convertCurrency } from '../utils/currencyConverter';
 
 export const useBudgetTransactions = (budget) => {
-  const { transactions, isLoading: transactionsLoading, refetch } = useTransactions();
+  const { transactions, isLoading: transactionsLoading, refetch } = useTransactions({
+    startDate: budget?.periodStart,
+    endDate: budget?.periodEnd,
+    limit: 5000,
+  });
   const { accounts } = useAccounts();
   const { rates } = useExchangeRates();
 

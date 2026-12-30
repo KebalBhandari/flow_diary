@@ -19,7 +19,7 @@ const PlanScreen = ({ navigation, route }) => {
 
   useEffect(() => {
     if (route?.params?.tab) setTab(route.params.tab);
-  }, [route?.params?.tab]);
+  }, [route?.params]);
 
   const embedded = { params: { embedded: true } };
 

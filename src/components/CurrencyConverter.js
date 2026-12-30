@@ -192,7 +192,7 @@ export const CurrencyConverter = ({ baseCurrency, navigation }) => {
               accessibilityRole="button"
               accessibilityLabel={`${q} ${from}`}
             >
-              <Text style={[s.chipText, on && { color: c.onPrimary }]}>
+              <Text style={[s.chipText, on && { color: c.onPrimary }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
                 {sym.length <= 2 ? sym : ""}
                 {q.toLocaleString("en-US")}
               </Text>
@@ -253,7 +253,7 @@ const getStyles = (theme) => {
     input: {
       fontFamily: type.uiSemiBold,
       fontSize: 28,
-      height: 44,
+      minHeight: 44,
       padding: 0,
       color: c.onSurface,
       fontVariant: ["tabular-nums"],

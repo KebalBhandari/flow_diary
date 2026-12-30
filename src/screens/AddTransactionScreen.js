@@ -29,7 +29,7 @@ import { autoDescription } from "../utils/autoDescription";
 import { saveStatus } from "../components/SaveDialog";
 import { countForReview } from "../services/reviewService";
 import CategoryPicker from "../components/CategoryPicker";
-import formatCurrency, { formatDate } from "../utils/formatters";
+import { formatDate, formatFullCurrency } from "../utils/formatters";
 import {
   convertCurrency,
   useExchangeRates,
@@ -48,6 +48,8 @@ import { ScanDialog } from "../components/ScanDialog";
 import { receiptPhoto } from "../utils/receiptPhoto";
 import { canReadReceipts, scanReceipt } from "../services/receiptService";
 
+const rateText = (rate) => (rate >= 1 ? rate.toFixed(4) : rate.toFixed(Math.min(20, 5 - Math.floor(Math.log10(rate)))).replace(/\.?0+$/, ""));
+
 const AddTransactionScreen = ({ navigation, route }) => {
   const {
     accountId: routeAccountId,
@@ -61,7 +63,10 @@ const AddTransactionScreen = ({ navigation, route }) => {
   const [scanOpen, setScanOpen] = useState(!!scan && canReadReceipts);
   const scrollRef = useRef(null);
   const [isScanning, setIsScanning] = useState(false);
-  const prefill = scanned || prefillParam || (["income", "expense", "transfer"].includes(linkType) ? { type: linkType } : undefined);
+  const prefill = useMemo(
+    () => scanned || prefillParam || (["income", "expense", "transfer"].includes(linkType) ? { type: linkType } : undefined),
+    [scanned, prefillParam, linkType],
+  );
   const { currentTheme: theme, isDark } = useTheme();
   const systemColorScheme = useColorScheme();
   const styles = useTabletType(getStyles(theme));
@@ -77,6 +82,7 @@ const AddTransactionScreen = ({ navigation, route }) => {
   const [toAccountId, setToAccountId] = useState(null);
   const [exchangeRate, setExchangeRate] = useState("1");
   const [convertedAmount, setConvertedAmount] = useState(null);
+  const ratedPair = useRef(null);
   const [currency, setCurrency] = useState(null);
   const [toCurrency, setToCurrency] = useState(null);
   const [date, setDate] = useState(new Date());
@@ -423,12 +429,18 @@ const AddTransactionScreen = ({ navigation, route }) => {
       exchangeRates,
     );
 
-    if (exchangeRate === "1" || parseFloat(exchangeRate) === 1 || !isEditing) {
-      setExchangeRate(rate.toFixed(4));
+    const pair = `${accountId}:${toAccountId}`;
+    const savedRate =
+      isEditing && existingTransaction?.accountId === accountId && existingTransaction?.toAccountId === toAccountId && existingTransaction?.exchangeRate;
+    if (!savedRate) {
+      if (!isEditing || ratedPair.current !== pair) setExchangeRate(rateText(rate));
+    } else if (ratedPair.current !== pair) {
+      setExchangeRate(String(savedRate));
     }
+    ratedPair.current = pair;
 
     setToCurrency(toAccount.currency);
-  }, [type, accountId, toAccountId, accounts, exchangeRates, isEditing]);
+  }, [type, accountId, toAccountId, accounts, exchangeRates, isEditing, existingTransaction]);
 
   const handleSaveTransaction = async () => {
     if (!validateForm()) {
@@ -453,7 +465,7 @@ const AddTransactionScreen = ({ navigation, route }) => {
       type === TRANSACTION_TYPES.TRANSFER
         ? `To ${accounts.find((a) => a.id === toAccountId)?.name || "another account"}`
         : selectedCategory?.name || (type === TRANSACTION_TYPES.INCOME ? "Income" : "Expense");
-    const money = acc ? formatCurrency(parseFloat(amount) || 0, acc.currency, acc.symbol) : "";
+    const money = acc ? formatFullCurrency(parseFloat(amount) || 0, acc.currency, acc.symbol) : "";
     return money ? `${what} · ${money}` : what;
   };
 
@@ -469,7 +481,7 @@ const AddTransactionScreen = ({ navigation, route }) => {
         title: isEditing ? "Transaction updated" : type === TRANSACTION_TYPES.TRANSFER ? "Transfer done" : "Transaction added",
         body: savedSummary(),
       });
-      navigation.navigate("Main", { screen: "Dashboard", params: { refresh: true } });
+      navigation.popTo("Main", { screen: "Dashboard", params: { refresh: true } });
       if (!isEditing) countForReview();
     };
 
@@ -479,6 +491,9 @@ const AddTransactionScreen = ({ navigation, route }) => {
       appAlert("Error", message);
       console.error(message, error);
     };
+
+    const combinedDateTime = new Date(date);
+    combinedDateTime.setHours(time.getHours(), time.getMinutes(), time.getSeconds());
 
     try {
       if (type === TRANSACTION_TYPES.TRANSFER) {
@@ -492,6 +507,7 @@ const AddTransactionScreen = ({ navigation, route }) => {
 
         const transferData = {
           type: TRANSACTION_TYPES.TRANSFER,
+          amount: parseFloat(amount),
           fromAmount: parseFloat(amount),
           toAmount: parseFloat(convertedAmount) || 0,
           description:
@@ -507,7 +523,7 @@ const AddTransactionScreen = ({ navigation, route }) => {
           toCurrency: toAccount.currency,
           toSymbol: toAccount.symbol,
           exchangeRate: parseFloat(exchangeRate),
-          date: date.toISOString(),
+          date: combinedDateTime.toISOString(),
           active: true,
         };
 
@@ -542,11 +558,6 @@ const AddTransactionScreen = ({ navigation, route }) => {
           finishWithError("Selected account not found.");
           return;
         }
-
-        const combinedDateTime = new Date(date);
-        combinedDateTime.setHours(time.getHours());
-        combinedDateTime.setMinutes(time.getMinutes());
-        combinedDateTime.setSeconds(time.getSeconds());
 
         const transactionData = {
           type,
@@ -628,7 +639,7 @@ const AddTransactionScreen = ({ navigation, route }) => {
 
     try {
       const rate = getSafeExchangeRate(currency, toCurrency, exchangeRates);
-      return `Current rate: 1 ${currency} = ${rate.toFixed(4)} ${toCurrency}`;
+      return `Current rate: 1 ${currency} = ${rateText(rate)} ${toCurrency}`;
     } catch (error) {
       return "Unable to fetch current exchange rate";
     }
@@ -1727,9 +1738,8 @@ const getStyles = (theme) =>
     actions: {
       flexDirection: "row",
       gap: 12,
-      paddingVertical: 20,
-      marginBottom: 40,
-      marginTop: 20,
+      marginTop: 4,
+      marginBottom: 32,
     },
     button: {
       flex: 1,

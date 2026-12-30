@@ -8,8 +8,8 @@ export const SectionHeader = ({ title, meta, actionLabel, onAction, theme, style
   return (
     <View style={[styles.row, style]}>
       <View style={styles.titleRow}>
-        <Text style={styles.title}>{title}</Text>
-        {meta != null && meta !== "" && <Text style={styles.meta}>{meta}</Text>}
+        <Text style={styles.title} numberOfLines={1}>{title}</Text>
+        {meta != null && meta !== "" && <Text style={styles.meta} numberOfLines={1}>{meta}</Text>}
       </View>
       {!!onAction && (
         <TouchableOpacity
@@ -34,6 +34,7 @@ const getStyles = (theme) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
+      gap: 12,
       paddingHorizontal: PAGE_EDGE,
       marginBottom: 12,
       minHeight: 24,
@@ -45,12 +46,15 @@ const getStyles = (theme) =>
       flexShrink: 1,
     },
     title: {
+      flexShrink: 0,
+      maxWidth: "100%",
       fontFamily: type.uiMedium,
       fontSize: 16,
       lineHeight: 24,
       color: theme.colors.onSurface,
     },
     meta: {
+      flexShrink: 1,
       fontFamily: type.mono,
       fontSize: 12,
       lineHeight: 16,
@@ -61,7 +65,8 @@ const getStyles = (theme) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 2,
-      height: 32,
+      flexShrink: 0,
+      minHeight: 32,
     },
     actionText: {
       fontFamily: type.ui,

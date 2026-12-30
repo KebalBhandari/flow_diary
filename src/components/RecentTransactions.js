@@ -2,6 +2,7 @@ import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { Text } from "react-native-paper";
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
 import { formatCurrency } from "../utils/formatters";
+import { categoryNameOf } from "../utils/categoryTree";
 import usePrivacyStore from "../store/privacyStore";
 import { TRANSACTION_TYPES } from "../config/constants";
 import { type } from "../config/theme";
@@ -82,12 +83,7 @@ const TransactionItem = ({ transaction, onPress, theme, categories, isLast }) =>
 
   const getTitle = () => {
     if (isTransfer) return "Transfer";
-    return (
-      category?.name ||
-      transaction.category ||
-      transaction.description ||
-      "Transaction"
-    );
+    return categoryNameOf(categories, transaction);
   };
 
   const { currency, symbol } = getCurrencyInfo();
@@ -121,7 +117,7 @@ const TransactionItem = ({ transaction, onPress, theme, categories, isLast }) =>
           {[description, shortDate(transaction.date)].filter(Boolean).join(" · ")}
         </Text>
       </View>
-      <Text style={[styles.amount, { color: amountColor }]} numberOfLines={1}>
+      <Text style={[styles.amount, { color: amountColor }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {isIncome ? "+" : "-"}
         {amount}
       </Text>
@@ -218,6 +214,7 @@ const getStyles = (theme) =>
       color: theme.colors.onSurfaceVariant,
     },
     amount: {
+      maxWidth: "55%",
       fontFamily: type.monoMedium,
       fontSize: 14,
       lineHeight: 20,

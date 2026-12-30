@@ -1,15 +1,16 @@
 import { useMemo } from "react";
 import { useAccounts } from "./useAccounts";
-import { useTransactions } from "./useTransactions";
+import { useLedger } from "./useLedger";
 import { calculateTotalBalance } from "../utils/formatters";
 import { useExchangeRates } from "../utils/currencyConverter";
 import useAuthStore from "../store/authStore";
+import { localDay } from "../utils/csvFormat";
 import { convertCurrency } from "../utils/currencyConverter";
 
 export const useBalanceTrend = () => {
   const baseCurrency = useAuthStore((st) => st.userProfile?.currency) || "USD";
   const { accounts } = useAccounts();
-  const { transactions } = useTransactions();
+  const { transactions } = useLedger();
   const { rates } = useExchangeRates();
 
   const balanceTrend = useMemo(() => {
@@ -28,11 +29,13 @@ export const useBalanceTrend = () => {
 
     const trend = [];
     const dateMap = new Map();
+    const todayKey = localDay(today);
 
     const safeTransactions = transactions || [];
     for (const t of safeTransactions) {
       if (!t.date) continue;
-      const d = new Date(t.date).toISOString().slice(0, 10);
+      const on = localDay(t.date);
+      const d = on > todayKey ? todayKey : on;
       if (!dateMap.has(d)) dateMap.set(d, []);
       dateMap.get(d).push(t);
     }
@@ -40,7 +43,7 @@ export const useBalanceTrend = () => {
     for (let i = 0; i <= 90; i++) {
       const date = new Date(today);
       date.setDate(date.getDate() - i);
-      const dateKey = date.toISOString().slice(0, 10);
+      const dateKey = localDay(date);
 
       trend.unshift({
         x: i,

@@ -1,22 +1,24 @@
-import { useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Linking, View } from "react-native";
+import { useEffect, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 import useTheme from "../store/themeStore";
 import { useTwoColumns } from "../hooks/useLayout";
 import useAuthStore from "../store/authStore";
 import { Group, GroupLabel, Row, Column, Columns, StackHeader } from "../components/ui";
 import { getBiometricSupport, authenticateWithBiometrics } from "../services/securityService";
 import { turnOffAppLock } from "../services/lockService";
-import { getPermissionStatus, requestPermission, syncDailyReminder } from "../services/notificationService";
 import { eraseAllData } from "../services/resetService";
 import { isDatabaseEncrypted } from "../services/db";
 import { PAGE_EDGE } from "../components/SectionHeader";
 import { appAlert } from "../components/Dialog";
+import { usePinCheck } from "../components/PinModal";
 import { AppearancePicker } from "../components/AppearancePicker";
 import { AutoLockDialog, AUTO_LOCK_OPTIONS } from "../components/AutoLockDialog";
 import { PinExpiryDialog } from "../components/PinExpiryDialog";
 import { PIN_EXPIRY_OPTIONS, isPinExpired, pinExpiresAt } from "../utils/pinExpiry";
-import { useFocusEffect } from "@react-navigation/native";
 import useAutoBackup from "../store/autoBackupStore";
+import useAmountStore from "../store/amountStore";
+import useHomeLayout from "../store/homeLayoutStore";
+import { MAX_SHORTCUTS } from "../config/shortcuts";
 import { FREQUENCIES } from "../services/autoBackupService";
 
 
@@ -29,18 +31,13 @@ const SettingsScreen = ({ navigation }) => {
   const { userProfile, lockEnabled, biometricEnabled, autoLockSeconds } = auth;
 
   const [bio, setBio] = useState({ available: false, label: "Biometrics" });
-  const [permission, setPermission] = useState("undetermined");
   const [busy, setBusy] = useState(null);
+  const { askPin, pinModal } = usePinCheck("Erasing deletes everything on this phone.", { biometrics: true });
+  const { askPin: askPinOnly, pinModal: pinOnlyModal } = usePinCheck("Any fingerprint or face saved on this phone will be able to open the app.");
 
   useEffect(() => {
     getBiometricSupport().then(setBio);
   }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      getPermissionStatus().then(setPermission).catch(() => {});
-    }, []),
-  );
 
   const run = async (key, fn) => {
     setBusy(key);
@@ -60,6 +57,9 @@ const SettingsScreen = ({ navigation }) => {
     navigation.navigate("PinSetupScreen", { mode: "off" });
   };
 
+  const shortcutCount = useHomeLayout((st) => st.shortcuts.length);
+  const { shortAmounts, setShortAmounts } = useAmountStore();
+
   const toggleLock = (on) => {
     if (on) return navigation.navigate("PinSetupScreen", { mode: "create" });
     appAlert("Turn off app lock?", "Anyone holding this phone could open your diary.", [
@@ -74,6 +74,7 @@ const SettingsScreen = ({ navigation }) => {
 
   const toggleBiometrics = async (on) => {
     if (!on) return auth.setBiometricEnabled(false);
+    if (!(await askPinOnly())) return;
     if (await authenticateWithBiometrics(`Turn on ${bio.label} for Flow Diary`)) {
       auth.setBiometricEnabled(true);
     }
@@ -90,40 +91,16 @@ const SettingsScreen = ({ navigation }) => {
       ? "Expired. Change your PIN"
       : `Next change ${expiresAt.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
 
-  const ensurePermission = async () => {
-    if (permission === "granted") return true;
-    const granted = await requestPermission();
-    setPermission(granted ? "granted" : "denied");
-    if (!granted) {
-      appAlert(
-        "Notifications are off",
-        "Allow notifications for Flow Diary in your phone's settings to get reminders.",
-        [
-          { text: "Not now", style: "cancel" },
-          { text: "Open settings", onPress: () => Linking.openSettings() },
-        ],
-      );
-    }
-    return granted;
-  };
-
-  const setNotify = async (key, on) => {
-    if (on && !(await ensurePermission())) return;
-    auth.setNotificationPrefs({ [key]: on });
-    if (key === "notifyDailyReminder") syncDailyReminder(on);
-  };
-
   const eraseEverything = () =>
     appAlert(
       "Erase all data?",
       "Every account, transaction, budget and setting on this phone is deleted, along with the encryption key. This cannot be undone. Automatic backups kept inside the app are deleted too. Export a backup first if you might need it.",
       [
         { text: "Cancel", style: "cancel" },
-        { text: "Erase everything", style: "destructive", onPress: () => run("erase", eraseAllData) },
+        { text: "Erase everything", style: "destructive", onPress: () => run("erase", async () => (await askPin()) && eraseAllData()) },
       ],
     );
 
-  const notificationsBlocked = permission === "denied";
   const autoLockLabel = AUTO_LOCK_OPTIONS.find((o) => o.seconds === autoLockSeconds)?.label || "After 30 seconds";
 
   return (
@@ -137,9 +114,16 @@ const SettingsScreen = ({ navigation }) => {
               <AppearancePicker mode={mode} onChange={setMode} theme={theme} />
             </View>
 
-            <GroupLabel>Currency</GroupLabel>
+            <GroupLabel>Home screen</GroupLabel>
             <Group>
+              <Row icon="view-dashboard-edit-outline" tone="moss" label="Customize Home" detail="Choose what is shown and in what order" onPress={() => navigation.navigate("HomeLayoutScreen")} />
+              <Row icon="gesture-tap" tone="moss" label="Shortcuts" detail="Up to 8 buttons under your balance" value={`${shortcutCount} of ${MAX_SHORTCUTS}`} onPress={() => navigation.navigate("ShortcutsScreen")} />
+            </Group>
+
+            <GroupLabel>Currency</GroupLabel>
+            <Group footer="Exports, reminders and a transaction's own page always show the full amount.">
               <Row icon="cash" tone="moss" label="Main currency" value={userProfile?.currency || "USD"} onPress={() => navigation.navigate("ProfileScreen")} />
+              <Row icon="numeric" tone="moss" label="Short amounts" detail={shortAmounts ? "Millions show as 1.2556M" : "Millions show in full, 1,255,600.00"} toggle={shortAmounts} onToggle={setShortAmounts} />
             </Group>
 
             <GroupLabel>Security</GroupLabel>
@@ -177,39 +161,7 @@ const SettingsScreen = ({ navigation }) => {
             </Group>
           </Column>
           <Column>
-            <GroupLabel style={twoColumns && { marginTop: 8 }}>Notifications</GroupLabel>
-            <Group
-              footer={
-                notificationsBlocked
-                  ? "Notifications are blocked for Flow Diary. Allow them in your phone's settings."
-                  : "Reminders are scheduled on this phone. Nothing is sent from a server."
-              }
-            >
-              <Row
-                icon="calendar-clock"
-                label="Planned payments"
-                detail="The day before and on the day, at 9:00"
-                toggle={auth.notifyPayments && !notificationsBlocked}
-                onToggle={(on) => setNotify("notifyPayments", on)}
-              />
-              <Row
-                icon="chart-donut"
-                label="Budget limits"
-                detail="At 75% and when a budget is over"
-                toggle={auth.notifyBudgets && !notificationsBlocked}
-                onToggle={(on) => setNotify("notifyBudgets", on)}
-              />
-              <Row
-                icon="pencil-outline"
-                label="Daily reminder"
-                detail="A nudge at 20:00 to log the day"
-                toggle={auth.notifyDailyReminder && !notificationsBlocked}
-                onToggle={(on) => setNotify("notifyDailyReminder", on)}
-              />
-              {notificationsBlocked && <Row icon="cog-outline" label="Open phone settings" onPress={() => Linking.openSettings()} />}
-            </Group>
-
-            <GroupLabel>Your data</GroupLabel>
+            <GroupLabel style={twoColumns && { marginTop: 8 }}>Your data</GroupLabel>
             <Group>
               <Row icon="swap-vertical" label="Import and export" onPress={() => navigation.navigate("ImportExport")} />
               <Row icon="backup-restore" label="Backup and recovery" onPress={() => navigation.navigate("BackupRecovery")} />
@@ -237,6 +189,8 @@ const SettingsScreen = ({ navigation }) => {
         onSave={auth.setPinExpiryDays}
         onClose={() => setExpiryOpen(false)}
       />
+      {pinModal}
+      {pinOnlyModal}
     </View>
   );
 };

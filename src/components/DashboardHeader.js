@@ -21,7 +21,7 @@ export const DashboardHeader = ({
   const styles = getStyles(theme);
 
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, !!leading && styles.headerLeading]}>
       <View style={styles.titles} pointerEvents="none">
         {!!eyebrow && <Text style={styles.eyebrow}>{eyebrow}</Text>}
         <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
@@ -29,7 +29,7 @@ export const DashboardHeader = ({
         </Text>
       </View>
 
-      <View style={styles.side}>
+      <View style={[styles.side, !!leading && styles.leading]}>
         {onBack ? (
           <TouchableOpacity onPress={onBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Back" activeOpacity={0.6}>
             <Icon source="arrow-left" size={20} color={theme.colors.onSurface} />
@@ -69,7 +69,7 @@ export const DashboardHeader = ({
             <Icon source="bell-outline" size={20} color={theme.colors.onSurface} />
             {notificationCount > 0 && (
               <View style={styles.badge}>
-                <Text style={styles.badgeText}>{notificationCount > 9 ? "9+" : notificationCount}</Text>
+                <Text style={styles.badgeText} maxFontSizeMultiplier={1}>{notificationCount > 9 ? "9+" : notificationCount}</Text>
               </View>
             )}
           </TouchableOpacity>
@@ -88,6 +88,14 @@ const getStyles = (theme) =>
       minHeight: 64,
       paddingHorizontal: 12,
       backgroundColor: theme.colors.background,
+    },
+    headerLeading: {
+      gap: 12,
+      paddingRight: PAGE_EDGE,
+    },
+    leading: {
+      flex: 1,
+      minWidth: 0,
     },
     titles: {
       position: "absolute",

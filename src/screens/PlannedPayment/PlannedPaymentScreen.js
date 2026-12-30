@@ -3,6 +3,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { View, StyleSheet, SectionList, TextInput, Pressable, ActivityIndicator } from "react-native";
 import { Text, Icon } from "react-native-paper";
 import { formatCurrency } from "../../utils/formatters";
+import { useShortAmounts } from "../../store/amountStore";
 import { usePlannedPayments } from "../../hooks/usePlannedPayments";
 import { isFinished } from "../../utils/plannedPayments";
 import { useCategories } from "../../hooks/useCategories";
@@ -50,6 +51,7 @@ const dueLabel = (d) => {
 };
 
 const PaymentCard = ({ item, days, category, hidden, onPress, theme }) => {
+  useShortAmounts();
   const s = useTabletType(getStyles(theme));
   const c = theme.colors;
   const income = item.type === "income";
@@ -70,7 +72,7 @@ const PaymentCard = ({ item, days, category, hidden, onPress, theme }) => {
       onPress={onPress}
       style={({ pressed }) => [s.card, pressed && { opacity: 0.7 }]}
       accessibilityRole="button"
-      accessibilityLabel={`${item.name}, ${income ? "income" : "expense"} ${formatCurrency(item.amount, item.currency, item.symbol)}, ${due}`}
+      accessibilityLabel={`${item.name}, ${income ? "income" : "expense"}${hidden ? "" : ` ${formatCurrency(item.amount, item.currency, item.symbol)}`}, ${due}`}
     >
       <View style={[s.leaf, late && { borderColor: c.error }]}>
         <Text style={[s.leafMonth, late && { color: c.error }]}>

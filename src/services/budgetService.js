@@ -1,5 +1,6 @@
 import * as Local from "./localService";
 import { LOCAL_USER_ID } from "./db";
+import { inCurrentPeriod } from "../utils/budgetPeriod";
 
 export const checkBudgetExists = async (categories, currency) => {
   if (!categories || categories.length === 0 || !currency) {
@@ -27,10 +28,10 @@ export const addBudget = async (budgetData) => {
 
 export const getActiveUserBudgets = async () => {
   const budgets = await Local.localGetBudgets(LOCAL_USER_ID);
-  return budgets.filter((b) => b.active);
+  return budgets.filter((b) => b.active).map((b) => inCurrentPeriod(b));
 };
 
-export const getBudgetById = async (budgetId) => (budgetId ? Local.localGetBudget(budgetId) : null);
+export const getBudgetById = async (budgetId) => (budgetId ? inCurrentPeriod(await Local.localGetBudget(budgetId)) : null);
 
 export const updateBudget = (budgetId, updatedData) => Local.localUpdateBudget(budgetId, updatedData);
 

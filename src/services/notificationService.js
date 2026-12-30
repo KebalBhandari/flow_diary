@@ -1,7 +1,7 @@
 import * as Notifications from "expo-notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
-import { formatCurrency, getCurrencySymbol } from "../utils/formatters";
+import { formatFullCurrency, getCurrencySymbol } from "../utils/formatters";
 
 const CHANNEL_ID = "reminders";
 const PAYMENT_PREFIX = "payment:";
@@ -67,10 +67,10 @@ const cancelWithPrefix = async (prefix) => {
   );
 };
 
-const money = (v, c) => formatCurrency(Number(v) || 0, c, getCurrencySymbol(c));
+const money = (v, c) => formatFullCurrency(Number(v) || 0, c, getCurrencySymbol(c));
 
 const paymentAmount = (p) =>
-  `${p.type === "income" ? "+" : "-"}${formatCurrency(p.amount, p.currency, p.symbol || getCurrencySymbol(p.currency))}`;
+  `${p.type === "income" ? "+" : "-"}${formatFullCurrency(p.amount, p.currency, p.symbol || getCurrencySymbol(p.currency))}`;
 
 export const syncPaymentReminders = async (payments = [], enabled = true) => {
   await cancelWithPrefix(PAYMENT_PREFIX);
@@ -129,6 +129,7 @@ export const checkBudgetAlerts = async (budgets = [], enabled = true) => {
     if (seen && seen.period === period && seen.level >= level) continue;
 
     await Notifications.scheduleNotificationAsync({
+      identifier: `budget:${b.id}:${period}:${level}`,
       content: {
         title: level === 100 ? `${b.name} is over budget` : `${b.name} is at ${Math.round(ratio * 100)}%`,
         body:

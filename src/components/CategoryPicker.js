@@ -12,6 +12,10 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import useTheme from "../store/themeStore";
 import { SearchField } from "./SearchField";
+import { NewCategoryForm } from "./NewCategoryForm";
+import { CategoryBranch } from "./CategoryBranch";
+import { nestCategories } from "../utils/categoryTree";
+import { Button } from "./ui";
 import { usePickerGutter, useTabletType } from "../hooks/useLayout";
 import { useCategories } from "../hooks/useCategories";
 import { TRANSACTION_TYPES } from "../config/constants";
@@ -27,6 +31,7 @@ const CategoryPicker = ({
     const { currentTheme: theme, isDarkMode } = useTheme();
     const { categories } = useCategories();
     const [searchQuery, setSearchQuery] = useState("");
+    const [creating, setCreating] = useState(false);
     const insets = useSafeAreaInsets();
     const gutter = usePickerGutter();
 
@@ -50,7 +55,7 @@ const CategoryPicker = ({
 
     const groupedCategories = useMemo(() => {
         if (type) {
-            return [{ type, data: filteredCategories }];
+            return filteredCategories.length ? [{ type, data: filteredCategories }] : [];
         }
 
         const income = filteredCategories.filter(cat => cat.type === TRANSACTION_TYPES.INCOME);
@@ -63,31 +68,38 @@ const CategoryPicker = ({
         return groups;
     }, [filteredCategories, type]);
 
-    const handleSelect = (category) => {
-        onSelect(category);
-        onClose();
-        setSearchQuery("");
-    };
-
     const handleClose = () => {
         onClose();
         setSearchQuery("");
+        setCreating(false);
     };
 
-    const renderCategoryItem = (item) => {
+    const handleSelect = (category) => {
+        onSelect(category);
+        handleClose();
+    };
+
+    const goBack = () => (creating ? setCreating(false) : handleClose());
+
+    const renderCategoryItem = ({ category: item, nested, last }) => {
+        const parent = !nested && item.parentId && categories.find((cat) => cat.id === item.parentId);
         const isSelected = selectedId === item.id;
         const isIncome = item.type === TRANSACTION_TYPES.INCOME;
 
         return (
+            <CategoryBranch key={item.id} nested={nested} last={last}>
             <TouchableOpacity
-                key={item.id}
-                style={[styles.categoryItem, isSelected && styles.categoryItemSelected]}
+                style={[styles.categoryItem, nested && styles.categoryItemNested, isSelected && styles.categoryItemSelected]}
                 onPress={() => handleSelect(item)}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={item.parentId ? `${item.name}, subcategory` : item.name}
             >
                 <View
                     style={[
                         styles.categoryIcon,
+                        nested && styles.categoryIconNested,
                         {
                             backgroundColor: isIncome
                                 ? theme.colors.successContainer
@@ -97,7 +109,7 @@ const CategoryPicker = ({
                 >
                     <MaterialCommunityIcons
                         name={item.icon || "shape"}
-                        size={22}
+                        size={nested ? 18 : 22}
                         color={isIncome ? theme.colors.success : theme.colors.error}
                     />
                 </View>
@@ -105,8 +117,8 @@ const CategoryPicker = ({
                     <Text style={[styles.categoryName, isSelected && styles.categoryNameSelected]}>
                         {item.name}
                     </Text>
-                    {item.parentId && (
-                        <Text style={styles.categorySubtext}>Subcategory</Text>
+                    {!!parent && (
+                        <Text style={styles.categorySubtext}>{`In ${parent.name}`}</Text>
                     )}
                 </View>
                 {isSelected && (
@@ -117,6 +129,7 @@ const CategoryPicker = ({
                     />
                 )}
             </TouchableOpacity>
+            </CategoryBranch>
         );
     };
 
@@ -145,7 +158,7 @@ const CategoryPicker = ({
                 <Text style={styles.sectionCount}>{item.data.length}</Text>
             </View>
             <View style={styles.categoryGrid}>
-                {item.data.map(renderCategoryItem)}
+                {nestCategories(item.data).map(renderCategoryItem)}
             </View>
         </View>
     );
@@ -154,7 +167,7 @@ const CategoryPicker = ({
         <AppModal
             visible={visible}
             animationType="slide"
-            onRequestClose={handleClose}
+            onRequestClose={goBack}
         >
             <View style={[styles.container, gutter]}>
                 <StatusBar
@@ -165,7 +178,9 @@ const CategoryPicker = ({
                 <View style={styles.header}>
                     <TouchableOpacity
                         style={styles.closeButton}
-                        onPress={handleClose}
+                        onPress={goBack}
+                        accessibilityRole="button"
+                        accessibilityLabel="Back"
                     >
                         <MaterialCommunityIcons
                             name="arrow-left"
@@ -174,19 +189,32 @@ const CategoryPicker = ({
                         />
                     </TouchableOpacity>
                     <View style={styles.titleContainer}>
-                        <Text style={styles.title}>Select category</Text>
-                        <Text style={styles.subtitle}>
-                            {filteredCategories.length} categories available
-                        </Text>
+                        <Text style={styles.title}>{creating ? "New category" : "Select category"}</Text>
+                        {!creating && (
+                            <Text style={styles.subtitle}>
+                                {filteredCategories.length} categories available
+                            </Text>
+                        )}
                     </View>
+                    {!creating && (
+                        <TouchableOpacity style={styles.newButton} onPress={() => setCreating(true)} accessibilityRole="button" accessibilityLabel="New category">
+                            <MaterialCommunityIcons name="plus" size={18} color={theme.colors.primary} />
+                            <Text style={styles.newButtonText}>New</Text>
+                        </TouchableOpacity>
+                    )}
                 </View>
 
+                {creating ? (
+                    <NewCategoryForm name={searchQuery.trim()} type={type} categories={categories} onCreated={handleSelect} />
+                ) : (
+                <>
                 <SearchField value={searchQuery} onChangeText={setSearchQuery} placeholder="Search categories" style={{ marginHorizontal: 16, marginTop: 16, marginBottom: 8 }} />
 
                 <FlatList
                     data={groupedCategories}
                     renderItem={renderSection}
                     keyExtractor={(item) => item.type}
+                    keyboardShouldPersistTaps="handled"
                     contentContainerStyle={styles.listContent}
                     showsVerticalScrollIndicator={false}
                     ListEmptyComponent={
@@ -197,10 +225,18 @@ const CategoryPicker = ({
                                 color={theme.colors.onSurfaceVariant}
                             />
                             <Text style={styles.emptyText}>No categories found</Text>
-                            <Text style={styles.emptySubtext}>Try a different search term</Text>
+                            <Text style={styles.emptySubtext}>Try a different search term, or add it</Text>
+                            <Button
+                                label={searchQuery.trim() ? `Add "${searchQuery.trim()}"` : "Add category"}
+                                icon="plus"
+                                onPress={() => setCreating(true)}
+                                style={{ marginTop: 20, maxWidth: "80%" }}
+                            />
                         </View>
                     }
                 />
+                </>
+                )}
             </View>
         </AppModal>
     );
@@ -231,7 +267,22 @@ const getStyles = (theme, isDarkMode, insets) =>
           borderColor: theme.colors.outline,
         },
         titleContainer: {
+            flex: 1,
             marginLeft: 12,
+        },
+        newButton: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 4,
+            minHeight: 40,
+            paddingHorizontal: 14,
+            borderRadius: 12,
+            backgroundColor: theme.colors.primaryContainer,
+        },
+        newButtonText: {
+            fontSize: 14,
+            fontFamily: type.uiMedium,
+            color: theme.colors.primary,
         },
         title: {
             fontSize: 18,
@@ -308,6 +359,9 @@ const getStyles = (theme, isDarkMode, insets) =>
             borderWidth: 1,
             borderColor: theme.colors.outline + "20",
         },
+        categoryItemNested: {
+            paddingVertical: 8,
+        },
         categoryItemSelected: {
             backgroundColor: theme.colors.primaryContainer,
             borderColor: theme.colors.primary,
@@ -318,6 +372,11 @@ const getStyles = (theme, isDarkMode, insets) =>
             borderRadius: 12,
             justifyContent: "center",
             alignItems: "center",
+        },
+        categoryIconNested: {
+            width: 36,
+            height: 36,
+            borderRadius: 10,
         },
         categoryInfo: {
             flex: 1,

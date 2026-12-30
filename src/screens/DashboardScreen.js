@@ -21,8 +21,9 @@ import {
   getCurrencySymbol,
   formatCurrency,
 } from "../utils/formatters";
-import { totalOwed } from "../utils/liability";
-import { useExchangeRates } from "../utils/currencyConverter";
+import { isLiability, totalOwed } from "../utils/liability";
+import { homeNetWorth, lastDays, mainAccounts } from "../utils/balanceSheet";
+import { convertCurrency, useExchangeRates } from "../utils/currencyConverter";
 import { TRANSACTION_TYPES } from "../config/constants";
 import { DashboardHeader } from "../components/DashboardHeader";
 import { ProfileIdentity } from "../components/ProfileIdentity";
@@ -34,6 +35,8 @@ import { BalanceTrend } from "../components/BalanceTrend";
 import { BalanceCard } from "../components/BalanceCard";
 import AlertCard from "../components/AlertCard";
 import QuickLinks from "../components/QuickLinks";
+import { CreditCardSummary } from "../components/CreditCards";
+import { NetWorthChart, WeekBars } from "../components/AnalyticsCharts";
 import useAuthStore from "../store/authStore";
 import useTheme from "../store/themeStore";
 import { type } from "../config/theme";
@@ -44,8 +47,12 @@ import useNotifications from "../hooks/useNotifications";
 import { useAutoRecordPayments } from "../hooks/useAutoRecordPayments";
 import { useCategories } from "../hooks/useCategories";
 import { useLayout, PAGE_MAX } from "../hooks/useLayout";
-import { PAGE_EDGE } from "../components/SectionHeader";
+import { PAGE_EDGE, SectionHeader } from "../components/SectionHeader";
 import usePrivacyStore from "../store/privacyStore";
+import { categoryNameOf } from "../utils/categoryTree";
+import { useShortAmounts } from "../store/amountStore";
+import useHomeLayout, { HOME_SECTIONS } from "../store/homeLayoutStore";
+import { useLedger } from "../hooks/useLedger";
 import { saveWidgetSnapshot } from "../widgets/widgetData";
 import { setAvatarTarget, clearAvatarTarget } from "../utils/morphTarget";
 import Animated, { FadeInDown } from "react-native-reanimated";
@@ -63,10 +70,9 @@ const Dashboard = ({ navigation, route }) => {
   const [refreshing, setRefreshing] = useState(false);
   const scrollRef = useRef(null);
   const hideAmounts = usePrivacyStore((st) => st.hideAmounts);
+  useShortAmounts();
   const toggleHideAmounts = usePrivacyStore((st) => st.toggleHideAmounts);
-  const [baseCurrency, setBaseCurrency] = useState(
-    profileCurrency || "USD",
-  );
+  const baseCurrency = profileCurrency || "USD";
   const [dismissedAlerts, setDismissedAlerts] = useState([]);
   const [alertsInitialized, setAlertsInitialized] = useState(false);
   const { unreadCount: notificationCount } = useNotifications();
@@ -113,9 +119,6 @@ const Dashboard = ({ navigation, route }) => {
     refetch: refetchAccounts,
   } = useAccounts();
 
-  const favoriteAccounts = useMemo(() => accounts.filter((a) => a.favorite), [accounts]);
-  const homeAccounts = favoriteAccounts.length ? favoriteAccounts : accounts;
-
   const {
     transactions,
     refetch: refetchTransactions,
@@ -137,6 +140,17 @@ const Dashboard = ({ navigation, route }) => {
   const { rates, isLoading: ratesLoading } = useExchangeRates();
   const { balanceTrend } = useBalanceTrend();
   const deleteTx = useDeleteTransaction();
+  const { transactions: ledger, refetch: refetchLedger } = useLedger();
+  const homeAccounts = useMemo(() => mainAccounts(accounts, ledger), [accounts, ledger]);
+  const { order, hidden: hiddenSections } = useHomeLayout();
+  const cards = useMemo(() => accounts.filter(isLiability), [accounts]);
+  const today = new Date().toDateString();
+  const toBase = useCallback(
+    (amount, from) => (!from || from === baseCurrency ? amount : convertCurrency(amount, from, baseCurrency, rates)),
+    [baseCurrency, rates],
+  );
+  const week = useMemo(() => lastDays({ transactions: ledger, toBase, count: 14 }), [ledger, toBase, today]);
+  const worth = useMemo(() => homeNetWorth({ accounts, transactions: ledger, toBase }), [accounts, ledger, toBase, today]);
 
   const { budgets } = useBudgets();
   const { plannedPayments } = usePlannedPayments();
@@ -161,7 +175,7 @@ const Dashboard = ({ navigation, route }) => {
             type: "error",
             icon: "alert-circle-outline",
             title: `${budget.name} is over budget`,
-            message: `Over by ${formatCurrency(
+            message: hideAmounts ? "Spending is over the limit" : `Over by ${formatCurrency(
               spentAmount - allocatedAmount,
               budget.currency || baseCurrency,
               getCurrencySymbol(budget.currency || baseCurrency),
@@ -221,17 +235,14 @@ const Dashboard = ({ navigation, route }) => {
             });
           }
 
-          const categoryName =
-            categories?.find((c) => c.id === payment.category)?.name ||
-            payment.category ||
-            "Uncategorized";
+          const categoryName = categoryNameOf(categories, payment);
 
           alertsList.push({
             id: `payment-${payment.id}`,
             type: "info",
             icon: "calendar-clock",
             title: `${payment.name} due ${whenText}`,
-            message: `${payment.type === "expense" ? "-" : "+"}${formatCurrency(
+            message: hideAmounts ? categoryName : `${payment.type === "expense" ? "-" : "+"}${formatCurrency(
               payment.amount,
               payment.currency,
               payment.symbol,
@@ -258,21 +269,6 @@ const Dashboard = ({ navigation, route }) => {
     useCallback(() => {
       setAvatarTarget(avatarRef);
       return () => clearAvatarTarget(avatarRef);
-    }, []),
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      const updateCurrency = async () => {
-        const userDataString = await AsyncStorage.getItem("userData");
-        if (userDataString) {
-          const userData = JSON.parse(userDataString);
-          if (userData.currency && userData.currency !== baseCurrency) {
-            setBaseCurrency(userData.currency);
-          }
-        }
-      };
-      updateCurrency();
     }, []),
   );
 
@@ -324,7 +320,7 @@ const Dashboard = ({ navigation, route }) => {
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
-      await Promise.all([refetchAccounts(), refetchTransactions(), refetchMonth()]);
+      await Promise.all([refetchAccounts(), refetchTransactions(), refetchMonth(), refetchLedger()]);
     } catch (error) {
       console.error("Error refreshing data:", error);
     } finally {
@@ -363,7 +359,6 @@ const Dashboard = ({ navigation, route }) => {
         totalBalance={total}
         owed={owed}
         currency={baseCurrency}
-        accountCount={accounts?.length || 0}
         income={income}
         expense={expense}
         monthLabel="This month"
@@ -402,14 +397,10 @@ const Dashboard = ({ navigation, route }) => {
     <Animated.View entering={enter(2)}>
       <AccountsList
         accounts={homeAccounts}
-        title={favoriteAccounts.length ? "Favourite accounts" : "Accounts"}
-        meta={favoriteAccounts.length ? `${favoriteAccounts.length} of ${accounts.length}` : undefined}
-        isLoading={accountsLoading && !refreshing}
+        total={accounts.length}
         onViewAll={() => navigation.navigate("Accounts")}
         onAddAccount={handleAddAccount}
         onAccountPress={handleAccountPress}
-        baseCurrency={baseCurrency}
-        exchangeRates={rates}
         theme={theme}
       />
     </Animated.View>
@@ -445,11 +436,58 @@ const Dashboard = ({ navigation, route }) => {
       theme={theme}
     />
   );
-  const converter = <CurrencyConverter baseCurrency={baseCurrency} navigation={navigation} />;
+  const symbol = getCurrencySymbol(baseCurrency);
+  const money = (v) => (hideAmounts ? `${symbol} ••••` : formatCurrency(v, baseCurrency, symbol));
+  const chartProps = { money, symbol, hidden: hideAmounts, theme };
+
+  const sections = {
+    alerts: alertCards,
+    accounts: accountsGrid,
+    cards: cards.length > 0 && (
+      <CreditCardSummary
+        accounts={cards}
+        toBase={toBase}
+        onOpen={handleAccountPress}
+        onSetLimit={(account) => navigation.navigate("AddAccountScreen", { accountId: account.id, accountData: account })}
+        theme={theme}
+      />
+    ),
+    week: (
+      <View style={styles.chartSection}>
+        <SectionHeader title="Last 7 days" actionLabel="Analytics" onAction={() => navigation.navigate("AnalyticsScreen")} theme={theme} />
+        {week.slice(-7).some((d) => d.expense > 0) ? (
+          <WeekBars days={week} {...chartProps} />
+        ) : (
+          <View style={styles.quietCard}>
+            <Text style={styles.nothingText}>No spending in the last 7 days</Text>
+          </View>
+        )}
+      </View>
+    ),
+    recent,
+    netWorth: accounts.length > 0 && worth.points.length > 0 && (
+      <View style={styles.chartSection}>
+        <SectionHeader title="Net worth" actionLabel="Balance sheet" onAction={() => navigation.navigate("BalanceSheetScreen")} theme={theme} />
+        <NetWorthChart points={worth.points} unit={worth.unit} {...chartProps} />
+      </View>
+    ),
+    trend,
+    convert: <CurrencyConverter baseCurrency={baseCurrency} navigation={navigation} />,
+  };
+  const shown = order.filter((key) => !hiddenSections.includes(key));
+  const sideOf = Object.fromEntries(HOME_SECTIONS.map((x) => [x.key, x.side]));
+  const renderSections = (side) => shown.filter((key) => sections[key] && (!side || sideOf[key] === side)).map((key) => <View key={key}>{sections[key]}</View>);
+  const bothSides = twoColumns && ["left", "right"].every((side) => shown.some((key) => sections[key] && sideOf[key] === side));
+  const fixedTop = (
+    <>
+      <View style={styles.balanceSection}>{balanceCard}</View>
+      {quickLinks}
+    </>
+  );
 
   return (
     <View style={styles.container}>
-      <View style={twoColumns && [styles.pageWide, styles.headerWide]}>
+      <View style={twoColumns && styles.pageWide}>
         <DashboardHeader
           title=""
           leading={<ProfileIdentity onPress={() => navigation.navigate("ProfileScreen")} avatarRef={avatarRef} />}
@@ -475,29 +513,20 @@ const Dashboard = ({ navigation, route }) => {
           <OfflineNotice onPress={() => navigation.navigate("ExchangeRatesScreen")} />
         </View>
 
-        {twoColumns ? (
+        {bothSides ? (
           <View style={[styles.pageWide, styles.columns]}>
             <View style={[styles.column, styles.columnLeft]}>
-              {balanceCard}
-              {quickLinks}
-              {alertCards}
-              {trend}
+              {fixedTop}
+              {renderSections("left")}
             </View>
             <View style={[styles.column, styles.columnRight]}>
-              {accountsGrid}
-              {recent}
-              {converter}
+              {renderSections("right")}
             </View>
           </View>
         ) : (
           <>
-            {balanceCard}
-            {quickLinks}
-            {alertCards}
-            {accountsGrid}
-            {recent}
-            {trend}
-            {converter}
+            {fixedTop}
+            {renderSections()}
           </>
         )}
       </ScrollView>
@@ -537,8 +566,22 @@ const getStyles = (theme) =>
     columnRight: {
       marginLeft: 12 - PAGE_EDGE,
     },
-    headerWide: {
-      paddingRight: WIDE_PAD + 8,
+    balanceSection: {
+      marginBottom: 20,
+    },
+    chartSection: {
+      marginBottom: 28,
+    },
+    quietCard: {
+      marginHorizontal: PAGE_EDGE,
+      padding: 20,
+      borderRadius: 20,
+      backgroundColor: theme.colors.surface,
+    },
+    nothingText: {
+      fontFamily: type.ui,
+      fontSize: 14,
+      color: theme.colors.onSurfaceVariant,
     },
     alertsSection: {
       marginBottom: 20,

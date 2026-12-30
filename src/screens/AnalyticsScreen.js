@@ -20,7 +20,7 @@ import { saveStatus } from "../components/SaveDialog";
 import { getTransactions } from "../services/dataService";
 import { deliverPdf, explainPdfError, makePdf } from "../services/reportService";
 import { convertCurrency, useExchangeRates } from "../utils/currencyConverter";
-import { formatCurrency, getCurrencySymbol } from "../utils/formatters";
+import { formatCurrency, formatFullCurrency, getCurrencySymbol } from "../utils/formatters";
 import { WEEKDAYS, analyticsFrom, buildAnalytics, compare, describeChange, donutSlices, findInsights } from "../utils/analytics";
 import { buildAnalyticsReport } from "../utils/analyticsReport";
 import { localDay } from "../utils/csvFormat";
@@ -183,7 +183,7 @@ const AnalyticsScreen = ({ navigation }) => {
     setSaving(true);
     saveStatus.begin({ icon: "file-pdf-box", title: "Generating your PDF" });
     try {
-      const amount = (v) => formatCurrency(v, base, symbol);
+      const amount = (v) => formatFullCurrency(v, base, symbol);
       const html = buildAnalyticsReport({ a, period: covered, currency: base, symbol, money: amount, categoryName, accountName, insights: findInsights(a, { money: amount, categoryName }) });
       const file = await makePdf(`flow-diary-report-${localDay(a.start)}-to-${localDay(a.end)}.pdf`, html);
       saveStatus.fail();

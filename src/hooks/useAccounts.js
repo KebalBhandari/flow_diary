@@ -89,6 +89,7 @@ export const useUpdateAccount = () => {
       if (updated) queryClient.setQueryData(["account", accountId], updated);
       queryClient.invalidateQueries({ queryKey: ["accounts", user?.uid] });
       queryClient.invalidateQueries({ queryKey: ["account", accountId] });
+      queryClient.invalidateQueries({ queryKey: ["transactions", user?.uid] });
     },
     onError: (error) => {
       console.error("Error updating account:", error);
@@ -124,7 +125,6 @@ export const useToggleFavoriteAccount = () => {
 
 export const useDeleteAccount = () => {
   const queryClient = useQueryClient();
-  const user = useAuthStore((st) => st.user);
 
   return useMutation({
     mutationFn: ({ accountId, userId }) => {
@@ -132,8 +132,8 @@ export const useDeleteAccount = () => {
       if (!userId) throw new Error("User ID is required");
       return deleteAccount(accountId, userId);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["accounts", user?.uid] });
+    onSuccess: (_result, { accountId }) => {
+      queryClient.invalidateQueries({ predicate: ({ queryKey }) => !(queryKey[0] === "account" && queryKey[1] === accountId) });
     },
     onError: (error) => {
       console.error("Error deleting account:", error);

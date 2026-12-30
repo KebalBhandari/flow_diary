@@ -17,6 +17,9 @@ import { CATEGORIES } from "../services/categoryService";
 
 import { type } from "../config/theme";
 
+const GRID_EDGE = 12;
+const GAP = 8;
+
 const IconPicker = ({ visible, onClose, onSelect, currentIcon }) => {
     const { currentTheme: theme, isDarkMode } = useTheme();
     const [searchQuery, setSearchQuery] = useState("");
@@ -24,7 +27,7 @@ const IconPicker = ({ visible, onClose, onSelect, currentIcon }) => {
     const { width, isTablet } = useLayout();
     const gutter = usePickerGutter();
     const columns = isTablet ? 6 : 4;
-    const iconSize = (Math.min(width, COLUMN_MAX) - 48) / columns;
+    const iconSize = Math.floor((Math.min(width, COLUMN_MAX) - GRID_EDGE * 2) / columns) - GAP;
     const styles = getStyles(theme, isDarkMode, insets, iconSize);
 
     const filteredIcons = useMemo(() => {
@@ -62,6 +65,9 @@ const IconPicker = ({ visible, onClose, onSelect, currentIcon }) => {
                 ]}
                 onPress={() => handleSelect(item.icon)}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={item.label}
+                accessibilityState={{ selected: isSelected }}
             >
                 <MaterialCommunityIcons
                     name={item.icon}
@@ -132,6 +138,8 @@ const IconPicker = ({ visible, onClose, onSelect, currentIcon }) => {
                     data={filteredIcons}
                     renderItem={renderIcon}
                     keyExtractor={(item) => item.key}
+                    extraData={currentIcon}
+                    keyboardShouldPersistTaps="handled"
                     key={columns}
                     numColumns={columns}
                     contentContainerStyle={styles.iconGrid}
@@ -234,16 +242,16 @@ const getStyles = (theme, isDarkMode, insets, iconSize) =>
             color: theme.colors.primary,
         },
         iconGrid: {
-            paddingHorizontal: 16,
-            paddingBottom: 40,
+            paddingHorizontal: GRID_EDGE,
+            paddingBottom: insets.bottom + 40,
         },
         iconItem: {
             width: iconSize,
-            height: iconSize + 16,
+            minHeight: iconSize,
             justifyContent: "center",
             alignItems: "center",
             borderRadius: 16,
-            margin: 4,
+            margin: GAP / 2,
             padding: 8,
             backgroundColor: theme.colors.surface,
             borderWidth: 1,

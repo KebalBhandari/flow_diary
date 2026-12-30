@@ -28,7 +28,7 @@ const TOPICS = [
     items: [
       {
         q: "How do I back up my data?",
-        a: "Open More, then Backup and recovery, and tap Back up everything. Save the file somewhere safe, like your computer or a cloud drive you trust. Add a password to encrypt it. Restore it later from the same screen. You can also turn on automatic backups to make one every day or week, and on Android have each copied to a folder you choose.",
+        a: "Open More, then Backup and recovery, and tap Back up everything. Save the file somewhere safe, like your computer or a cloud drive you trust. Add a password to encrypt it. Restore it later from the same screen. If app lock is on, you enter your PIN first. You can also turn on automatic backups to make one every day or week, and on Android have each copied to a folder you choose.",
       },
       {
         q: "Where can I see my spending habits?",
@@ -36,7 +36,7 @@ const TOPICS = [
       },
       {
         q: "Can I see transactions for certain dates?",
-        a: "Yes. Open Transactions and tap the filter button beside the search box. Pick a period such as last month or last 3 months, or set your own From and To days under Custom dates. You can pick income, expenses or transfers there too, and search within the result.",
+        a: "Yes. Open Activity and tap the filter button beside the search box. Pick a period such as last month or last 3 months, or set your own From and To days under Custom dates. You can pick income, expenses or transfers there too, and search within the result.",
       },
       {
         q: "Can I get my transactions as a spreadsheet or PDF?",
@@ -85,7 +85,7 @@ const TOPICS = [
       },
       {
         q: "Can I hide amounts on screen?",
-        a: "Tap the eye on the dashboard balance card. Amounts are masked across the app and on home screen widgets until you tap it again. On a transaction, the reference is hidden the same way behind its own eye.",
+        a: "Tap the eye on the dashboard balance card. Amounts are masked across the app and on home screen widgets until you tap it again. The page of a single transaction or planned payment still shows its amount. On a transaction, the reference is hidden the same way behind its own eye.",
       },
     ],
   },

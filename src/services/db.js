@@ -260,12 +260,17 @@ const runInit = async (db) => {
       ["planned_payments", "autoRecord INTEGER DEFAULT 0"],
       ["planned_payments", "active INTEGER DEFAULT 1"],
       ["transactions", "plannedPaymentId TEXT"],
+      ["accounts", "creditLimit REAL"],
+      ["accounts", "statementDay INTEGER"],
+      ["categories", "parentId TEXT"],
     ]) {
       try {
         await db.runAsync(`ALTER TABLE ${table} ADD COLUMN ${column}`);
       } catch (e) {
       }
     }
+
+    await db.runAsync("UPDATE transactions SET amount = fromAmount WHERE type = 'transfer' AND fromAmount > 0 AND amount != fromAmount");
 
     for (const table of TABLES) {
       await db.runAsync(`UPDATE ${table} SET userId = ? WHERE userId IS NULL OR userId != ?`, [

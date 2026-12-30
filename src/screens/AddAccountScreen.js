@@ -24,7 +24,7 @@ import useAuthStore from "../store/authStore";
 import { getAccount } from "../services/dataService";
 import AppLoader from "../components/AppLoader";
 import { saveStatus } from "../components/SaveDialog";
-import { formatCurrency } from "../utils/formatters";
+import { formatFullCurrency } from "../utils/formatters";
 import { isLiability } from "../utils/liability";
 
 import { type } from "../config/theme";
@@ -48,6 +48,8 @@ const AddAccountScreen = ({ navigation, route }) => {
   const [balanceEdited, setBalanceEdited] = useState(false);
   const [accountName, setAccountName] = useState("");
   const [accountType, setAccountType] = useState("checking");
+  const [creditLimit, setCreditLimit] = useState("");
+  const [statementDay, setStatementDay] = useState("");
   const [errors, setErrors] = useState({});
 
   const { mutate: createAccount } = useCreateAccount();
@@ -83,6 +85,8 @@ const AddAccountScreen = ({ navigation, route }) => {
         setAccountType(data.type || "checking");
         setCurrency(data.currency || "USD");
         setSavedBalance(Number(data.currentBalance) || 0);
+        setCreditLimit(data.creditLimit ? String(data.creditLimit) : "");
+        setStatementDay(data.statementDay ? String(data.statementDay) : "");
       }
     };
 
@@ -99,13 +103,19 @@ const AddAccountScreen = ({ navigation, route }) => {
     } else if (!isEditMode && parseFloat(balance) < 0) {
       newErrors.balance = "Balance cannot be negative";
     }
+    if (isCard && creditLimit && !(parseFloat(creditLimit) > 0)) {
+      newErrors.creditLimit = "Enter a limit above 0, or leave it empty";
+    }
+    if (isCard && statementDay && !(Number(statementDay) >= 1 && Number(statementDay) <= 31)) {
+      newErrors.statementDay = "Enter a day from 1 to 31";
+    }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const openingLine = () => {
     const name = accountName.trim();
-    const amount = formatCurrency(parseFloat(balance) || 0, currency, symbol);
+    const amount = formatFullCurrency(parseFloat(balance) || 0, currency, symbol);
     const money = `${symbol === currency ? amount : `${amount} · ${currency}`}${isCard ? " owed" : ""}`;
     return name && name.toUpperCase() !== String(currency).toUpperCase() ? `${name}\n${money}` : money;
   };
@@ -134,11 +144,17 @@ const AddAccountScreen = ({ navigation, route }) => {
       name: currency,
     };
 
+    const cardDetails = {
+      creditLimit: isCard ? parseFloat(creditLimit) || null : null,
+      statementDay: isCard ? Number(statementDay) || null : null,
+    };
+
     if (isEditMode) {
       const updatedData = {
         name: accountName.trim(),
         type: accountType,
         ...(isCard && balanceEdited && { currentBalance: signedBalance }),
+        ...cardDetails,
         updatedAt: new Date().toISOString(),
       };
       updateAccount(
@@ -146,7 +162,7 @@ const AddAccountScreen = ({ navigation, route }) => {
         {
           onSuccess: () => {
             saveStatus.succeed({ title: "Account updated", body: accountName.trim() });
-            navigation.navigate("Main", { screen: "Dashboard", params: { refresh: true } });
+            navigation.popTo("Main", { screen: "Dashboard", params: { refresh: true } });
             setIsSubmitting(false);
           },
           onError: (error) => {
@@ -161,6 +177,7 @@ const AddAccountScreen = ({ navigation, route }) => {
         name: accountName.trim(),
         type: accountType,
         currency,
+        ...cardDetails,
         openingBalance: signedBalance,
         currentBalance: signedBalance,
         code: currencyData.code,
@@ -175,7 +192,7 @@ const AddAccountScreen = ({ navigation, route }) => {
         {
           onSuccess: () => {
             saveStatus.succeed({ title: "Account created", body: openingLine() });
-            navigation.navigate("Main", { screen: "Dashboard", params: { refresh: true } });
+            navigation.popTo("Main", { screen: "Dashboard", params: { refresh: true } });
             setIsSubmitting(false);
           },
           onError: (error) => {
@@ -188,6 +205,8 @@ const AddAccountScreen = ({ navigation, route }) => {
               errorMessage = "Network error. Please check your connection.";
             } else if (error.code === "duplicate-currency") {
               errorMessage = "You already have an account with this currency.";
+            } else if (error.code === "duplicate-name") {
+              errorMessage = error.message;
             }
             appAlert("Error", errorMessage);
           },
@@ -385,7 +404,7 @@ const AddAccountScreen = ({ navigation, route }) => {
           {isCard && (
             <Text style={styles.hintText}>
               {isEditMode && savedBalance > 0 && !balanceEdited
-                ? `This card is saved with ${formatCurrency(savedBalance, currency, symbol)} in your favour. If you owe that money instead, enter the amount here.`
+                ? `This card is saved with ${formatFullCurrency(savedBalance, currency, symbol)} in your favour. If you owe that money instead, enter the amount here.`
                 : "This is money you owe, so it is taken off your total balance. Spending on the card adds to it. Record a card payment as a transfer to this account."}
             </Text>
           )}
@@ -399,6 +418,53 @@ const AddAccountScreen = ({ navigation, route }) => {
             </Text>
           )}
         </View>
+
+        {isCard && (
+          <>
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Credit limit (optional)</Text>
+              <View style={[styles.inputWrapper, errors.creditLimit && styles.inputError]}>
+                <Text style={styles.currencyPrefix}>{symbol}</Text>
+                <TextInput
+                  value={creditLimit}
+                  onChangeText={(text) => {
+                    setCreditLimit(formatBalance(text));
+                    setErrors((prev) => ({ ...prev, creditLimit: null }));
+                  }}
+                  keyboardType="decimal-pad"
+                  placeholder="0.00"
+                  placeholderTextColor={theme.colors.onSurfaceVariant}
+                  style={styles.input}
+                  accessibilityLabel="Credit limit"
+                />
+              </View>
+              {errors.creditLimit && <Text style={styles.errorText}>{errors.creditLimit}</Text>}
+            </View>
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Statement day (optional)</Text>
+              <View style={[styles.inputWrapper, errors.statementDay && styles.inputError]}>
+                <MaterialCommunityIcons name="calendar-month-outline" size={20} color={theme.colors.onSurfaceVariant} style={styles.inputIcon} />
+                <TextInput
+                  value={statementDay}
+                  onChangeText={(text) => {
+                    setStatementDay(text.replace(/[^0-9]/g, "").slice(0, 2));
+                    setErrors((prev) => ({ ...prev, statementDay: null }));
+                  }}
+                  keyboardType="number-pad"
+                  placeholder="Day of the month, 1 to 31"
+                  placeholderTextColor={theme.colors.onSurfaceVariant}
+                  style={styles.input}
+                  accessibilityLabel="Statement day"
+                />
+              </View>
+              {errors.statementDay ? (
+                <Text style={styles.errorText}>{errors.statementDay}</Text>
+              ) : (
+                <Text style={styles.hintText}>The day your card bill is made. Used to show how far into the billing cycle you are.</Text>
+              )}
+            </View>
+          </>
+        )}
 
         <View style={styles.actions}>
           <TouchableOpacity

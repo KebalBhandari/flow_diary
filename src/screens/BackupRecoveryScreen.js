@@ -9,6 +9,7 @@ import { useTwoColumns } from "../hooks/useLayout";
 import { FileHistory, formatWhen, isImportOrExport } from "../components/FileHistory";
 import { Group, GroupLabel, Row, Column, Columns, StackHeader } from "../components/ui";
 import { PasswordModal } from "../components/PasswordModal";
+import { usePinCheck } from "../components/PinModal";
 import {
   exportBackup,
   pickBackupFile,
@@ -29,6 +30,7 @@ const BackupRecoveryScreen = ({ navigation }) => {
   const [busy, setBusy] = useState(null);
   const [modal, setModal] = useState(null);
   const [pendingBackup, setPendingBackup] = useState(null);
+  const { askPin, pinModal } = usePinCheck("Restoring replaces everything on this phone.");
   const history = useBackupHistory((st) => st.entries);
   const lastBackup = history.find((e) => e.kind.endsWith("backup"));
   const auto = useAutoBackup();
@@ -63,7 +65,9 @@ const BackupRecoveryScreen = ({ navigation }) => {
         text: "Replace",
         style: "destructive",
         onPress: () =>
-          run("restore", async () => {
+          run("pin", async () => {
+            if (!(await askPin())) return setPendingBackup(null);
+            setBusy("restore");
             const counts = await restoreBackup(envelope, password);
             await queryClient.invalidateQueries();
             setPendingBackup(null);
@@ -158,6 +162,7 @@ const BackupRecoveryScreen = ({ navigation }) => {
           if (pendingBackup) confirmRestore(pendingBackup, password);
         }}
       />
+      {pinModal}
     </View>
   );
 };

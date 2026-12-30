@@ -21,6 +21,7 @@ import { useCategories } from "../hooks/useCategories";
 import { TRANSACTION_TYPES, ACCOUNT_TYPE_LABELS } from "../config/constants";
 import CategoryPicker from "../components/CategoryPicker";
 import AccountPicker from "../components/AccountPicker";
+import { getCurrencySymbol } from "../utils/formatters";
 
 import { type } from "../config/theme";
 import { appAlert } from "../components/Dialog";
@@ -45,14 +46,14 @@ const CreateTemplateScreen = ({ navigation, route }) => {
     editingTemplate?.description || "",
   );
   const [includeAmount, setIncludeAmount] = useState(
-    editingTemplate?.includeAmount || false,
+    editingTemplate?.amount > 0,
   );
 
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
   const [showAccountPicker, setShowAccountPicker] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const { userProfile, user: authUser } = useAuthStore();
+  const { userProfile } = useAuthStore();
 
   const styles = useTabletType(getStyles(theme, isDarkMode));
 
@@ -104,22 +105,13 @@ const CreateTemplateScreen = ({ navigation, route }) => {
     </TouchableOpacity>
   );
 
-  const handleSaveTemplate = useCallback(async () => {
-    if (!name.trim()) {
-      appAlert("Missing name", "Please enter a template name");
-      return;
-    }
-    if (!category) {
-      appAlert("Missing category", "Please select a category");
-      return;
-    }
-
+  const handleSaveTemplate = async () => {
     if (isSaving) return;
+    if (!name.trim()) return appAlert("Missing name", "Please enter a template name");
+    if (!category) return appAlert("Missing category", "Please select a category");
+    const presetAmount = includeAmount ? parseFloat(amount) : null;
+    if (includeAmount && !(presetAmount > 0)) return appAlert("Missing amount", "Enter an amount above 0, or turn off the preset amount");
 
-    proceedWithSaveTemplate();
-  }, [name, category, isSaving, editingTemplate, userProfile]);
-
-  const proceedWithSaveTemplate = useCallback(async () => {
     setIsSaving(true);
     try {
       const templateData = {
@@ -127,9 +119,8 @@ const CreateTemplateScreen = ({ navigation, route }) => {
         type,
         category,
         accountId: accountId || null,
-        amount: includeAmount && amount ? parseFloat(amount) : null,
+        amount: presetAmount,
         description: description.trim(),
-        includeAmount,
       };
 
       if (editingTemplate) {
@@ -138,33 +129,14 @@ const CreateTemplateScreen = ({ navigation, route }) => {
         await createTemplate(templateData);
       }
 
-      requestAnimationFrame(() => {
-        navigation.goBack();
-      });
+      navigation.goBack();
     } catch (error) {
       console.error("Error saving template:", error);
-      appAlert(
-        "Save failed",
-        error.message || "Failed to save template. Please try again.",
-        [{ text: "OK" }],
-      );
+      appAlert("Save failed", error.message || "Failed to save template. Please try again.", [{ text: "OK" }]);
     } finally {
       setIsSaving(false);
     }
-  }, [
-    name,
-    type,
-    category,
-    accountId,
-    amount,
-    description,
-    includeAmount,
-    isSaving,
-    createTemplate,
-    editTemplate,
-    editingTemplate,
-    navigation,
-  ]);
+  };
 
   return (
     <KeyboardAvoidingView
@@ -451,7 +423,7 @@ const CreateTemplateScreen = ({ navigation, route }) => {
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>AMOUNT</Text>
                 <View style={styles.inputWrapper}>
-                  <Text style={styles.currencySymbol}>$</Text>
+                  <Text style={styles.currencySymbol}>{selectedAccount?.symbol || getCurrencySymbol(userProfile?.currency)}</Text>
                   <TextInput
                     value={amount}
                     onChangeText={setAmount}

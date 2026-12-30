@@ -43,6 +43,7 @@ const MoreScreen = ({ navigation }) => {
       label: "Your money",
       items: [
         { icon: "chart-box-outline", tone: "moss", label: "Analytics", detail: "Your spending habits and what is changing", to: "AnalyticsScreen" },
+        { icon: "scale-balance", tone: "moss", label: "Balance sheet", detail: "Net worth, charts and budgets for any dates", to: "BalanceSheetScreen" },
         { icon: "tag-multiple-outline", tone: "moss", label: "Categories", to: "CategoryManagementScreen" },
         { icon: "swap-horizontal", tone: isOnline ? "moss" : "amber", label: "Exchange rates", detail: ratesDetail, to: "ExchangeRatesScreen" },
       ],
@@ -58,7 +59,8 @@ const MoreScreen = ({ navigation }) => {
     {
       label: "App",
       items: [
-        { icon: "cog-outline", label: "Settings", detail: "Security, reminders, appearance", to: "SettingsScreen" },
+        { icon: "cog-outline", label: "Settings", detail: "Security, amounts, appearance", to: "SettingsScreen" },
+        { icon: "bell-outline", label: "Notifications", detail: "Payments, budgets and daily reminder", to: "NotificationSettings" },
         { icon: "widgets-outline", label: "Widgets", detail: "Balance and quick add on your home screen", to: "WidgetSettings" },
       ],
     },

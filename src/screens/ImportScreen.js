@@ -16,7 +16,7 @@ import { queryClient } from "../config/queryClient";
 import { applyImport, pickImportFile, previewImport, shareSample } from "../services/importService";
 import { importSource } from "../utils/importSources";
 import { ACCOUNT_COLUMNS, TRANSACTION_COLUMNS } from "../utils/csvFormat";
-import { formatCurrency } from "../utils/formatters";
+import { formatFullCurrency } from "../utils/formatters";
 import { balanceText } from "../utils/liability";
 
 const KINDS = [
@@ -105,7 +105,7 @@ const ImportScreen = ({ navigation, route }) => {
 
   const mergedBalances = plan?.mergedBalances || [];
   const changed = plan ? plan.balances.length + mergedBalances.filter((b) => b.to !== b.from).length : 0;
-  const money = (amount, x) => (hidden ? "••••" : formatCurrency(amount, x.currency, x.symbol));
+  const money = (amount, x) => (hidden ? "••••" : formatFullCurrency(amount, x.currency, x.symbol));
   const firstLabel = twoColumns && { marginTop: 8 };
 
   if (!plan && source.steps) {

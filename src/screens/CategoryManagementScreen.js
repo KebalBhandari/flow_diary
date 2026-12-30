@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import {
   View,
@@ -17,6 +17,8 @@ import useTheme from "../store/themeStore";
 import { useTwoColumns, useTabletType } from "../hooks/useLayout";
 import { TRANSACTION_TYPES } from "../config/constants";
 import AppLoader from "../components/AppLoader";
+import { CategoryBranch } from "../components/CategoryBranch";
+import { nestCategories } from "../utils/categoryTree";
 
 import { type } from "../config/theme";
 import { appAlert } from "../components/Dialog";
@@ -33,10 +35,6 @@ const CategoryManagementScreen = ({ navigation }) => {
       Object.assign(openMemory, next);
       return next;
     });
-
-  const parentCategories = useMemo(() => {
-    return categories.filter((cat) => !cat.parentId);
-  }, [categories]);
 
   const getSubcategories = (parentId) => {
     return categories.filter((cat) => cat.parentId === parentId);
@@ -85,17 +83,18 @@ const CategoryManagementScreen = ({ navigation }) => {
     return <AppLoader />;
   }
 
-  const renderCategory = (category, isSubcategory = false) => {
+  const renderCategory = ({ category, nested: isSubcategory, last }) => {
     const subcategories = getSubcategories(category.id);
     const isIncome = category.type === TRANSACTION_TYPES.INCOME;
 
     return (
-      <View key={category.id} style={isSubcategory ? styles.subcategoryWrapper : null}>
+      <CategoryBranch key={category.id} nested={isSubcategory} last={last}>
         <View style={[styles.categoryCard, isSubcategory && styles.subcategoryCard]}>
           <View style={styles.categoryLeft}>
             <View
               style={[
                 styles.categoryIconContainer,
+                isSubcategory && styles.subcategoryIcon,
                 {
                   backgroundColor: isIncome
                     ? theme.colors.successContainer
@@ -104,8 +103,8 @@ const CategoryManagementScreen = ({ navigation }) => {
               ]}
             >
               <MaterialCommunityIcons
-                name={category.icon}
-                size={20}
+                name={category.icon || "shape"}
+                size={isSubcategory ? 18 : 20}
                 color={isIncome ? theme.colors.success : theme.colors.error}
               />
             </View>
@@ -153,12 +152,7 @@ const CategoryManagementScreen = ({ navigation }) => {
             </TouchableOpacity>
           </View>
         </View>
-        {subcategories.length > 0 && (
-          <View style={styles.subcategoriesList}>
-            {subcategories.map((sub) => renderCategory(sub, true))}
-          </View>
-        )}
-      </View>
+      </CategoryBranch>
     );
   };
 
@@ -221,8 +215,9 @@ const CategoryManagementScreen = ({ navigation }) => {
             empty: "No expense categories yet",
           },
         ].map((group) => {
-          const items = parentCategories.filter((cat) => cat.type === group.key);
-          const subCount = items.reduce((n, cat) => n + getSubcategories(cat.id).length, 0);
+          const rows = nestCategories(categories.filter((cat) => cat.type === group.key));
+          const items = rows.filter((row) => !row.nested);
+          const subCount = rows.length - items.length;
           const isOpen = !!open[group.key];
           return (
             <View key={group.key} style={[styles.section, styles.collapsible, twoColumns && styles.sectionHalf]}>
@@ -250,7 +245,7 @@ const CategoryManagementScreen = ({ navigation }) => {
               </TouchableOpacity>
               {isOpen && (
                 <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={styles.sectionBody}>
-                  {items.map((cat) => renderCategory(cat))}
+                  {rows.map(renderCategory)}
                   {items.length === 0 && <Text style={styles.emptyText}>{group.empty}</Text>}
                   <TouchableOpacity
                     style={styles.addInline}
@@ -352,6 +347,7 @@ const getStyles = (theme) =>
       marginTop: 2,
     },
     sectionBody: {
+      gap: 8,
       paddingHorizontal: 12,
       paddingBottom: 8,
       borderTopWidth: StyleSheet.hairlineWidth,
@@ -365,7 +361,6 @@ const getStyles = (theme) =>
       gap: 6,
       height: 44,
       borderRadius: 12,
-      marginTop: 4,
     },
     addInlineText: {
       fontSize: 14,
@@ -398,13 +393,13 @@ const getStyles = (theme) =>
       backgroundColor: theme.colors.background,
       borderRadius: 12,
       padding: 12,
-      marginBottom: 8,
-    },
-    subcategoryWrapper: {
-      marginLeft: 24,
     },
     subcategoryCard: {
-      backgroundColor: theme.colors.surfaceVariant,
+      paddingVertical: 8,
+    },
+    subcategoryIcon: {
+      width: 36,
+      height: 36,
     },
     categoryLeft: {
       flexDirection: "row",
@@ -445,9 +440,6 @@ const getStyles = (theme) =>
       backgroundColor: theme.colors.surfaceVariant,
       justifyContent: "center",
       alignItems: "center",
-    },
-    subcategoriesList: {
-      marginTop: 4,
     },
 
     modalContainer: {

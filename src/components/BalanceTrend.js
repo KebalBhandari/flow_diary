@@ -2,6 +2,7 @@ import React, { useMemo, useState, useCallback, useEffect } from "react";
 import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { Text, Icon, useTheme } from "react-native-paper";
 import usePrivacyStore from "../store/privacyStore";
+import { useShortAmounts } from "../store/amountStore";
 import Svg, { Path, Line, Circle, Defs, LinearGradient, Stop, G } from "react-native-svg";
 import * as d3 from "d3";
 import { runOnJS, useSharedValue } from "react-native-reanimated";
@@ -117,9 +118,10 @@ export const BalanceTrend = ({ data = [], currency = "USD", onViewMore }) => {
   const range = TIME_RANGES.find((r) => r.value === selectedRange) || TIME_RANGES[0];
 
   const hidden = usePrivacyStore((st) => st.hideAmounts);
+  const short = useShortAmounts();
   const formatValue = useCallback(
     (val) => (hidden ? `${getCurrencySymbol(currency)} ••••` : formatCurrency(val, currency, getCurrencySymbol(currency))),
-    [currency, hidden]
+    [currency, hidden, short]
   );
 
   const lenSV = useSharedValue(0);
@@ -213,7 +215,7 @@ export const BalanceTrend = ({ data = [], currency = "USD", onViewMore }) => {
                   activeOpacity={0.7}
                   accessibilityState={{ selected }}
                 >
-                  <Text style={[styles.rangeText, selected && styles.rangeTextSelected]}>
+                  <Text maxFontSizeMultiplier={1.3} style={[styles.rangeText, selected && styles.rangeTextSelected]}>
                     {r.label}
                   </Text>
                 </TouchableOpacity>
@@ -346,13 +348,16 @@ const getStyles = (theme) =>
     cardTop: {
       flexDirection: "row",
       justifyContent: "space-between",
+      flexWrap: "wrap",
       alignItems: "flex-start",
       paddingHorizontal: 16,
       paddingTop: 16,
       gap: 12,
     },
     readout: {
-      flex: 1,
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 170,
     },
     readoutLabel: {
       fontFamily: type.ui,
@@ -386,7 +391,7 @@ const getStyles = (theme) =>
       backgroundColor: theme.colors.surfaceVariant,
     },
     rangeChip: {
-      height: 28,
+      minHeight: 28,
       minWidth: 36,
       paddingHorizontal: 8,
       borderRadius: 8,

@@ -24,6 +24,9 @@ import { useLayout, usePageWidth, COLUMN_MAX, PageCap } from "../hooks/useLayout
 import { Segmented } from "../components/ui";
 import TransactionDetailsScreen from "./TransactionDetailsScreen";
 import { formatCurrency } from "../utils/formatters";
+import { categoryNameOf } from "../utils/categoryTree";
+import usePrivacyStore from "../store/privacyStore";
+import { useShortAmounts } from "../store/amountStore";
 import { localDay } from "../utils/csvFormat";
 import { ALL_TIME, periodLabel, periodRange } from "../utils/dateRange";
 import { FilterDialog } from "../components/FilterDialog";
@@ -112,6 +115,8 @@ const groupTransactionsByDate = (transactions) => {
 const SIDE_BY_SIDE = 900;
 
 const TransactionItem = React.memo(({ item, categories, onPress, selected, theme, styles }) => {
+  useShortAmounts();
+  const hidden = usePrivacyStore((st) => st.hideAmounts);
   const displayType = item.displayType || item.type;
   const displayAmount = item.displayAmount || item.amount || 0;
   const isTransfer = item.isTransfer || item.type === "transfer";
@@ -149,7 +154,7 @@ const TransactionItem = React.memo(({ item, categories, onPress, selected, theme
     if (isTransfer) {
       return "Transfer";
     }
-    return categoryInfo.name || item.category || item.description || "Untitled transaction";
+    return categoryNameOf(categories, item);
   };
 
   const { currency, symbol } = getCurrencyInfo();
@@ -189,7 +194,7 @@ const TransactionItem = React.memo(({ item, categories, onPress, selected, theme
           ]}
         >
           {isPositive ? "+" : "-"}{" "}
-          {formatCurrency(absoluteAmount, currency, symbol)}
+          {hidden ? `${symbol || ""} ••••` : formatCurrency(absoluteAmount, currency, symbol)}
         </Text>
         <Text style={styles.transactionDate}>
           {new Date(item.date).toLocaleDateString("en-US", {

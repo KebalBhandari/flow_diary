@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/KebalBhandari/flow_diary/actions/workflows/ci.yml/badge.svg)](https://github.com/KebalBhandari/flow_diary/actions/workflows/ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/kebalbhandari)
 
 A private, offline money diary for Android. Record income, expenses and transfers across every account and currency, plan budgets and upcoming payments, and see where your money goes, all without an account, a cloud or ads.
 
@@ -10,7 +11,7 @@ All records are kept on the phone in an AES-256 encrypted database. The internet
 - **Download:** [Google Play](https://play.google.com/store/apps/details?id=np.com.kebalbhandari.mywallet)
 - **What's new:** [Changelog](CHANGELOG.md) and [releases](https://github.com/KebalBhandari/flow_diary/releases)
 - **Package:** `np.com.kebalbhandari.mywallet`
-- **Version:** 6.2.0
+- **Version:** 6.3.0
 - **Platform:** Android 7.0 and newer, phones and tablets (built with Expo / React Native; iOS builds are possible but not published)
 - **Developer:** Kebal Prasad Bhandari
 - **License:** GPL-3.0, with an exception for Google libraries
@@ -40,17 +41,20 @@ All records are kept on the phone in an AES-256 encrypted database. The internet
 ### Accounts and currencies
 - Checking, savings, credit card, investment and cash accounts, each in its own currency.
 - Credit cards are tracked as money you owe and taken off the total balance.
+- Credit limit and statement day for each card, with a usage bar.
 - 100+ currencies, a main currency for totals, and favourite currencies pinned in Exchange rates.
 - Live exchange rates when online; the last saved rates, or rates you type in yourself, when offline.
 
 ### Planning
 - Weekly, monthly and yearly budgets by category, with alerts at 75% and when a budget is over its limit.
 - Custom categories with your own name and icon.
+- Subcategories, shown under their main category.
 - Planned payments, one time or repeating, with reminders. They can be recorded automatically when due.
 
 ### Analytics
 - Spending pace, categories, accounts, weekdays, times of day and a spending calendar.
 - Any period: preset ranges or your own dates.
+- Balance sheet for any dates: net worth, what you have and owe by account, and money in and out.
 - The whole report can be saved or shared as a PDF, made on the device.
 - Balance trend chart, and transaction search with date and type filters.
 
@@ -67,7 +71,7 @@ All records are kept on the phone in an AES-256 encrypted database. The internet
 - Full backup to a file, optionally locked with a password, and restore on the same or another phone.
 - Automatic daily, weekly or monthly backups, optionally copied to a folder you choose.
 - CSV export of transactions and accounts for Excel, Google Sheets or Numbers.
-- An Export page with PDF and CSV files of transactions, filtered by type and dates.
+- PDF and CSV files of transactions, filtered by type and dates.
 - Import from other apps: Bluecoins (`.fydb`), Cashew (`.sql`, CSV), Money Manager by Realbyte (`.mmbak`), Ivy Wallet (`.zip`, `.json`, CSV), and CSV files from Wallet by BudgetBakers, Spendee, Monefy and 1Money.
 - CSV import with sample files, a preview, duplicate detection and merging into existing accounts.
 
@@ -76,6 +80,7 @@ All records are kept on the phone in an AES-256 encrypted database. The internet
 - **Quick add:** record an expense, income or transfer in one tap.
 
 ### Look and feel
+- Choose and reorder the sections and shortcuts on Home.
 - Light, dark or system theme, layouts for phones and tablets, and smooth Reanimated motion.
 
 ---
@@ -208,6 +213,12 @@ Flow Diary collects no personal data. Records stay on the device unless the user
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report a problem or send a change.
+
+---
+
+## Support
+
+Flow Diary is free and has no ads. If it helps you, you can [buy me a coffee](https://buymeacoffee.com/kebalbhandari).
 
 ---
 

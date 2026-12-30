@@ -24,10 +24,13 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import useTheme from "../store/themeStore";
 import { useDialogWidth, useTabletType, useTwoColumns } from "../hooks/useLayout";
 import { formatCurrency } from "../utils/formatters";
+import { categoryNameOf } from "../utils/categoryTree";
+import usePrivacyStore from "../store/privacyStore";
 import { accountTypeName, cardStatus, isLiability } from "../utils/liability";
 import { useTransactionsByAccount } from "../hooks/useTransactions";
 import { useAccount, useDeleteAccount, useToggleFavoriteAccount } from "../hooks/useAccounts";
 import { useCategories } from "../hooks/useCategories";
+import { usePinCheck } from "../components/PinModal";
 import { LOCAL_USER } from "../store/authStore";
 import AppLoader from "../components/AppLoader";
 import { saveStatus } from "../components/SaveDialog";
@@ -35,6 +38,7 @@ import { saveStatus } from "../components/SaveDialog";
 import { type } from "../config/theme";
 import { appAlert } from "../components/Dialog";
 import { FlowWaves } from "../components/CardArt";
+import { CreditUsage } from "../components/CreditCards";
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 const getAccountIcon = (type) => {
@@ -79,12 +83,12 @@ const groupTransactionsByDate = (transactions) => {
       const date = new Date(transaction.date);
       if (isNaN(date.getTime())) return;
 
-      const dateKey = date.toISOString().split("T")[0];
       const formattedDate = date.toLocaleDateString("en-US", {
         year: "numeric",
         month: "long",
         day: "numeric",
       });
+      const dateKey = formattedDate;
 
       if (!groups[dateKey]) {
         groups[dateKey] = {
@@ -106,6 +110,8 @@ export const AccountDetailsScreen = ({ navigation, route }) => {
   const { currentTheme: theme } = useTheme();
   const dialogWidth = useDialogWidth();
   const twoColumns = useTwoColumns();
+  const hidden = usePrivacyStore((st) => st.hideAmounts);
+  const shownAmount = (value, currency, symbol) => (hidden ? `${symbol || ""} ••••` : formatCurrency(value, currency, symbol));
   const { accountId } = route.params;
   const [refreshing, setRefreshing] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
@@ -131,6 +137,7 @@ export const AccountDetailsScreen = ({ navigation, route }) => {
   const { mutate: deleteAccount } = useDeleteAccount();
   const { categories } = useCategories();
   const [isDeleting, setIsDeleting] = useState(false);
+  const { askPin, pinModal } = usePinCheck("Deleting an account also deletes its transactions.", { biometrics: true });
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -138,11 +145,12 @@ export const AccountDetailsScreen = ({ navigation, route }) => {
     setRefreshing(false);
   };
 
-  const handleDeleteAccount = () => {
+  const handleDeleteAccount = async () => {
     if (!user) {
       appAlert("Error", "You must be logged in to delete an account.");
       return;
     }
+    if (!(await askPin())) return;
     saveStatus.confirm({
       icon: "trash-can-outline",
       tone: "clay",
@@ -214,12 +222,7 @@ export const AccountDetailsScreen = ({ navigation, route }) => {
     const icon = getTransactionIcon(item.type, item.category);
 
     const getCategoryDisplayName = () => {
-      if (item.categoryName) return item.categoryName;
-      if (item.category) {
-        const cat = categories?.find(c => c.id === item.category);
-        return cat?.name || item.category;
-      }
-      return "Untitled transaction";
+      return item.type === "transfer" ? "Transfer" : categoryNameOf(categories, item);
     };
 
     let amount, isPositive, currency, symbol;
@@ -270,7 +273,7 @@ export const AccountDetailsScreen = ({ navigation, route }) => {
         <View style={styles.transactionRight}>
           <Text style={[styles.transactionAmount, { color: amountColor }]}>
             {isPositive ? "+" : "-"}{" "}
-            {formatCurrency(Math.abs(amount), currency, symbol)}
+            {shownAmount(Math.abs(amount), currency, symbol)}
           </Text>
           <Text style={styles.transactionDate}>
             {new Date(item.date).toLocaleDateString("en-US", {
@@ -323,10 +326,10 @@ export const AccountDetailsScreen = ({ navigation, route }) => {
         </View>
       </View>
 
-      <View style={styles.balanceSection}>
+      <View>
         <Text style={styles.balanceLabel}>{card ? card.label : "Current balance"}</Text>
         <Text style={styles.balanceAmount}>
-          {formatCurrency(
+          {shownAmount(
             card ? card.amount : account?.currentBalance,
             account?.currency,
             account?.symbol
@@ -334,82 +337,43 @@ export const AccountDetailsScreen = ({ navigation, route }) => {
         </Text>
       </View>
 
-      <View style={styles.statsRow}>
-        <View style={styles.statCard}>
-          <View
-            style={[
-              styles.statIconContainer,
-              { backgroundColor: theme.colors.successContainer },
-            ]}
-          >
-            <MaterialCommunityIcons
-              name="arrow-up"
-              size={14}
-              color={theme.colors.success}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.statLabel}>Income</Text>
-            <Text
-              style={[styles.statValue, { color: theme.colors.success }]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {formatCurrency(incomeTotal, account?.currency, account?.symbol)}
-            </Text>
-          </View>
+      {!!card && (
+        <View style={styles.cardUsage}>
+          <CreditUsage
+            account={account}
+            limitOnly
+            onSetLimit={() => navigation.navigate("AddAccountScreen", { accountId, accountData: account })}
+            theme={theme}
+          />
         </View>
+      )}
+    </View>
+  );
 
-        <View style={styles.statCard}>
-          <View
-            style={[
-              styles.statIconContainer,
-              { backgroundColor: theme.colors.errorContainer },
-            ]}
-          >
-            <MaterialCommunityIcons
-              name="arrow-down"
-              size={14}
-              color={theme.colors.error}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.statLabel}>Expenses</Text>
-            <Text
-              style={[styles.statValue, { color: theme.colors.error }]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {formatCurrency(expenseTotal, account?.currency, account?.symbol)}
-            </Text>
-          </View>
-        </View>
+  const money = (value) => shownAmount(value, account?.currency, account?.symbol);
+  const stats = [
+    { label: "Income", value: money(incomeTotal), icon: "arrow-up", color: theme.colors.success, tint: theme.colors.successContainer },
+    { label: "Expenses", value: money(expenseTotal), icon: "arrow-down", color: theme.colors.error, tint: theme.colors.errorContainer },
+    { label: "Transactions", value: transactionCount, icon: "swap-horizontal", color: theme.colors.onSurface, tint: theme.colors.surfaceVariant },
+  ];
 
-        <View style={styles.statCard}>
-          <View
-            style={[
-              styles.statIconContainer,
-              { backgroundColor: theme.colors.primaryContainer },
-            ]}
-          >
-            <MaterialCommunityIcons
-              name="swap-horizontal"
-              size={14}
-              color={theme.colors.primary}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit>Transactions</Text>
-            <Text
-              style={[styles.statValue, { color: theme.colors.primary }]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {transactionCount}
+  const StatsRow = () => (
+    <View style={styles.statsRow}>
+      {stats.map((stat) => (
+        <View key={stat.label} style={styles.statCard} accessible accessibilityLabel={`${stat.label} ${stat.value}`}>
+          <View style={styles.statHead}>
+            <View style={[styles.statIconContainer, { backgroundColor: stat.tint }]}>
+              <MaterialCommunityIcons name={stat.icon} size={12} color={stat.color} />
+            </View>
+            <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {stat.label}
             </Text>
           </View>
+          <Text style={[styles.statValue, { color: stat.color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+            {stat.value}
+          </Text>
         </View>
-      </View>
+      ))}
     </View>
   );
 
@@ -474,6 +438,7 @@ export const AccountDetailsScreen = ({ navigation, route }) => {
       {isDeleting && (
         <AppLoader message="Deleting the account and its transactions" />
       )}
+      {pinModal}
 
       <Portal>
         <Modal
@@ -578,6 +543,7 @@ export const AccountDetailsScreen = ({ navigation, route }) => {
         {twoColumns && (
           <ScrollView style={styles.pane} contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
             <BalanceHeader />
+            <StatsRow />
           </ScrollView>
         )}
         <FlatList
@@ -614,6 +580,7 @@ export const AccountDetailsScreen = ({ navigation, route }) => {
           ListHeaderComponent={
             <>
               {!twoColumns && <BalanceHeader />}
+              {!twoColumns && <StatsRow />}
               <FilterSection />
             </>
           }
@@ -727,7 +694,7 @@ const getStyles = (theme) =>
       overflow: "hidden",
       marginHorizontal: 16,
       marginTop: 8,
-      marginBottom: 20,
+      marginBottom: 8,
       padding: 20,
       backgroundColor: theme.colors.surface,
       borderRadius: 20,
@@ -770,9 +737,6 @@ const getStyles = (theme) =>
       fontSize: 11,
       fontFamily: type.uiMedium,
     },
-    balanceSection: {
-      marginBottom: 20,
-    },
     balanceLabel: {
       fontSize: 12,
       fontFamily: type.uiMedium,
@@ -784,33 +748,41 @@ const getStyles = (theme) =>
       fontFamily: type.uiMedium,
       color: theme.colors.onSurface,
     },
+    cardUsage: {
+      marginTop: 20,
+    },
     statsRow: {
       flexDirection: "row",
       gap: 8,
+      marginHorizontal: 16,
+      marginBottom: 24,
     },
     statCard: {
       flex: 1,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-      padding: 8,
-      backgroundColor: theme.colors.surfaceVariant + "60",
-      borderRadius: 12,
+      minWidth: 0,
+      padding: 12,
+      gap: 8,
+      backgroundColor: theme.colors.surface,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: theme.colors.outline + "30",
     },
+    statHead: { flexDirection: "row", alignItems: "center", gap: 6 },
     statIconContainer: {
-      width: 28,
-      height: 28,
-      borderRadius: 8,
+      width: 20,
+      height: 20,
+      borderRadius: 6,
       justifyContent: "center",
       alignItems: "center",
     },
     statLabel: {
-      fontSize: 9,
-      fontFamily: type.uiMedium,
+      flex: 1,
+      fontSize: 12,
+      fontFamily: type.ui,
       color: theme.colors.onSurfaceVariant,
     },
     statValue: {
-      fontSize: 12,
+      fontSize: 15,
       fontFamily: type.uiMedium,
     },
 

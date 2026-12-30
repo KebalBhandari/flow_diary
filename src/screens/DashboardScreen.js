@@ -55,10 +55,20 @@ import useHomeLayout, { HOME_SECTIONS } from "../store/homeLayoutStore";
 import { useLedger } from "../hooks/useLedger";
 import { saveWidgetSnapshot } from "../widgets/widgetData";
 import { setAvatarTarget, clearAvatarTarget } from "../utils/morphTarget";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { appAlert } from "../components/Dialog";
 
-const enter = (i) => FadeInDown.duration(420).delay(60 * i);
+const Enter = ({ index, children }) => {
+  const progress = useSharedValue(0);
+  useEffect(() => {
+    progress.value = withDelay(60 * index, withTiming(1, { duration: 420 }));
+  }, []);
+  const style = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ translateY: 25 * (1 - progress.value) }],
+  }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+};
 
 const STATUSBAR_HEIGHT =
   Platform.OS === "ios" ? 44 : StatusBar.currentHeight || 0;
@@ -354,7 +364,7 @@ const Dashboard = ({ navigation, route }) => {
   }
 
   const balanceCard = (
-    <Animated.View entering={enter(0)}>
+    <Enter index={0}>
       <BalanceCard
         totalBalance={total}
         owed={owed}
@@ -370,12 +380,12 @@ const Dashboard = ({ navigation, route }) => {
         onMoneyOutPress={() => navigation.navigate("Transaction")}
         theme={theme}
       />
-    </Animated.View>
+    </Enter>
   );
   const quickLinks = (
-    <Animated.View entering={enter(1)}>
+    <Enter index={1}>
       <QuickLinks navigation={navigation} />
-    </Animated.View>
+    </Enter>
   );
   const alertCards = alerts.length > 0 && (
     <View style={styles.alertsSection}>
@@ -394,7 +404,7 @@ const Dashboard = ({ navigation, route }) => {
     </View>
   );
   const accountsGrid = (
-    <Animated.View entering={enter(2)}>
+    <Enter index={2}>
       <AccountsList
         accounts={homeAccounts}
         total={accounts.length}
@@ -403,10 +413,10 @@ const Dashboard = ({ navigation, route }) => {
         onAccountPress={handleAccountPress}
         theme={theme}
       />
-    </Animated.View>
+    </Enter>
   );
   const recent = (
-    <Animated.View entering={enter(3)}>
+    <Enter index={3}>
       <RecentTransactions
         transactions={transactions}
         isLoading={transactionsLoading && !refreshing}
@@ -422,7 +432,7 @@ const Dashboard = ({ navigation, route }) => {
         theme={theme}
         categories={categories}
       />
-    </Animated.View>
+    </Enter>
   );
   const trend = (
     <BalanceTrend
